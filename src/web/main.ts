@@ -1,14 +1,9 @@
 // Web 画面の入口。計算はすべてブラウザの中で行う（サーバーは使わない）。
 
-import lines from "../../data/lines.yaml";
-import parts from "../../data/parts.yaml";
-import threads from "../../data/threads.yaml";
-import { parseCatalog } from "../catalog/parse.js";
+import catalog from "virtual:catalog"; // ビルド時に検査済みの部品データ（scripts/build-web.mjs）
 import type { LineKind, SolveInput } from "../schema.js";
-import { solve } from "../solver.js";
+import { solveValidated as solve } from "../solve-core.js";
 import { esc, resultHtml } from "./view.js";
-
-const catalog = parseCatalog({ threads, parts, lines });
 const FAUCET: SolveInput["faucet"] = { standard: "W26", gender: "male", nominalSize: "W26" };
 
 const form = document.querySelector<HTMLFormElement>("#conditions")!;

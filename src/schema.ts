@@ -86,9 +86,7 @@ export type Endpoint = z.infer<typeof Endpoint>;
 export const Connection = z.object({ from: Endpoint, to: Endpoint });
 export type Connection = z.infer<typeof Connection>;
 
-export const FAUCET_PART = "faucet";
-export const FAUCET_PORT = "outlet";
-export const lineEndpoint = (index: number): Endpoint => ({ part: `line:${index}`, port: "inlet" });
+export { FAUCET_PART, FAUCET_PORT, lineEndpoint } from "./constants.js";
 
 export const LintFinding = z.object({
   code: z.string().min(1),
