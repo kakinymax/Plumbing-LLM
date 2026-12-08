@@ -1,0 +1,64 @@
+# 部品データへの協力
+
+この道具の提案の良し悪しは、部品データ（`data/*.yaml`）で決まります。足りない部品や、耐圧の出典を教えてもらえると助かります。
+
+## Issue で知らせる（おすすめ）
+
+コードや YAML を書かなくてもかまいません。
+
+- [部品の追加・耐圧の出典](../../issues/new?template=part-request.yml)
+- [提案がおかしい](../../issues/new?template=bad-proposal.yml)
+
+## 自分で直す場合
+
+### 部品を足す
+
+`data/parts.yaml` に1件足します。
+
+```yaml
+- id: ad_g34_quick                 # 英小文字・数字・_ だけ。重複しないこと
+  name: ネジ付ニップル（G3/4 めねじ → ワンタッチ）
+  category: adapter                # 種類（下の表）
+  ports:                           # 入口はちょうど1つ、出口は1つ以上
+    - { id: in, direction: inlet, thread: { standard: G, gender: female, nominalSize: "3/4" } }
+    - { id: out, direction: outlet, thread: { standard: hose_quick, gender: male, nominalSize: std } }
+  pressure: null                   # 出典がなければ null（耐圧未確認）
+  traits: []                       # rotating / barb_band / manual_valve
+```
+
+| category | 種類 | 決まり |
+| --- | --- | --- |
+| `faucet_connector` | 蛇口継手 | 入口は W26 |
+| `adapter` | 変換継手 | 出口1つ、規格が入口と違う |
+| `coupling` | ニップル・ソケット | 出口1つ、規格・呼び径が入口と同じ |
+| `reducer` | 径違い継手 | 出口1つ、呼び径が入口と違う |
+| `tee` | チーズ | 出口2つ |
+| `diverter_valve` | 切替弁 | 出口2つ、`manual_valve` を付ける |
+| `shutoff_valve` | 止水弁 | 出口1つ |
+| `solenoid_valve` | 電磁弁 | 出口1つ。手持ちの自動弁を使う前提なので、提案には使わない |
+| `hose_connector` | ホース接続 | 出口1つ |
+
+使えるねじの規格と呼び径は `data/threads.yaml` にあります。
+
+### 耐圧を書く
+
+耐圧の値には、必ず出典の URL を付けます。メーカーの仕様ページや取扱説明書など、誰でも確かめられるものにしてください。
+
+```yaml
+  pressure: { maxMPa: 0.75, source: "https://example.com/spec.pdf" }
+```
+
+出典のない値は書かず、`pressure: null` のままにしてください。
+
+### 守ること
+
+- 品番・価格・通販サイトのページは入れません（変わりやすく、規約の問題もあるため）
+- 蛇口より上流（給水装置）の部品は入れません
+- 確かめてから出してください：
+
+```bash
+npm run validate:data    # 部品データの検査
+npm run test:all         # 全テスト（合格テスト A〜C を含む）
+```
+
+合格テスト（`tests/acceptance/`）の期待結果は変えないでください。変える必要があると思ったら、Issue で相談してください。
