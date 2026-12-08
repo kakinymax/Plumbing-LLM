@@ -39,6 +39,21 @@ describe("MCP サーバー", () => {
     expect(r.disclaimer).toMatch(/漏れ確認/);
   });
 
+  it("solve は部品と接続の数、使い方の注意を添える（LLM が数え直したり注意を足したりしないように）", async () => {
+    const r = (await call("solve", { faucet, lines: [{ kind: "auto_valve" }, { kind: "sprinkler_hose" }], simultaneous: false })).json();
+    const best = r.proposals[0];
+    expect(best.counts).toEqual({ parts: 2, connections: 4 });
+    expect(best.usage.join("\n")).toMatch(/蛇口を開けたまま/);
+    expect(best.usage.join("\n")).toMatch(/切替弁を自動弁の側/);
+  });
+
+  it("案内文で、蛇口がわからないときは全種類を計算し、道具にない注意を足さないよう伝える", () => {
+    const text = client.getInstructions() ?? "";
+    expect(text).toMatch(/選択肢すべてについて solve/);
+    expect(text).toMatch(/counts/);
+    expect(text).toMatch(/usage/);
+  });
+
   it("solve は対応していない入力をエラーで返す", async () => {
     const r = await call("solve", { faucet, lines: [{ kind: "auto_valve" }, { kind: "sprinkler_hose" }, { kind: "sprinkler_hose" }], simultaneous: true });
     expect(r.isError).toBe(true);
@@ -62,6 +77,7 @@ describe("MCP サーバー", () => {
       })
     ).json();
     expect(r.findings.map((f: { code: string }) => f.code)).toContain("removable_part");
+    expect(r.counts).toEqual({ parts: 2, connections: 3 });
   });
 
   it("lint は知らない部品をエラーで返す", async () => {

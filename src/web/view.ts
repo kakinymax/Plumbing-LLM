@@ -3,6 +3,7 @@
 import type { Catalog } from "../catalog/schema.js";
 import { PENALTY } from "../lint.js";
 import { FAUCET_PART } from "../constants.js";
+import { usageNotes } from "../usage.js";
 import type { Part, Proposal, SolveInput, Thread } from "../schema.js";
 
 export const esc = (s: string) =>
@@ -137,14 +138,14 @@ export function resultHtml(proposals: Proposal[], catalog: Catalog, input: Solve
       }${diagramHtml(p, catalog, input)}${scoreTableHtml(p)}</details></li>`;
     })
     .join("");
-  const diverter = best.parts.some((x) => x.category === "diverter_valve")
-    ? `<p class="note">切替弁は、どちらか一方にだけ水を流します。自動弁で水やりする間は、切替弁を自動弁の側にしておいてください。</p>`
-    : "";
+  const notes = usageNotes(best, input)
+    .map((n) => `<p class="note">${esc(n)}</p>`)
+    .join("");
   return `
     <section class="card best" aria-labelledby="best-title">
       <h2 id="best-title">おすすめの構成 <span class="badge">${best.score}点</span></h2>
       <p class="hint">点数は案どうしを比べるためのものです。部品が1点でも減点されるので、満点にはなりません。</p>
-      <h3>用意する部品</h3>${list(best)}${diverter}
+      <h3>用意する部品</h3>${list(best)}${notes}
       <h3>つなぎ方</h3>${diagramHtml(best, catalog, input)}
       <h3>採点</h3>${scoreTableHtml(best)}
     </section>
