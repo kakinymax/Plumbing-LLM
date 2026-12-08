@@ -1,0 +1,67 @@
+name: 部品の追加・耐圧の出典
+description: 足りない部品や、部品の耐圧の出典を知らせる
+title: "[部品] "
+labels: ["部品データ"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        部品は品番ではなく「ねじの規格と呼び径」で表します。わかる範囲で書いてください。空欄があってもかまいません。
+        お名前・住所・メールアドレスなどの個人情報は書かないでください。
+  - type: input
+    id: name
+    attributes:
+      label: 部品の名前
+      description: 例：ネジ付ニップル、切替バルブ、ホースジョイント
+    validations:
+      required: true
+  - type: dropdown
+    id: category
+    attributes:
+      label: 種類
+      options:
+        - 蛇口継手（蛇口に直接付ける）
+        - 変換継手（ねじの規格を変える）
+        - ニップル・ソケット（おす／めすを変える）
+        - 径違い継手（太さを変える）
+        - チーズ（同時に流せる分岐）
+        - 切替弁（どちらか一方に流す）
+        - 止水弁・手元ストップ
+        - ホース接続
+        - わからない
+    validations:
+      required: true
+  - type: textarea
+    id: ports
+    attributes:
+      label: 入口と出口のねじ
+      description: 規格（W26 / G / R / Rc / ワンタッチ / ホース差し込み）、呼び径（1/2、3/4 など）、おす・めすの別
+      placeholder: |
+        入口：G3/4 めねじ
+        出口：ワンタッチ（おす）
+    validations:
+      required: true
+  - type: input
+    id: pressure
+    attributes:
+      label: 耐圧（MPa）
+      description: わかる場合だけ。例：0.75
+  - type: input
+    id: source
+    attributes:
+      label: 耐圧の出典 URL
+      description: メーカーの仕様ページや取扱説明書など。耐圧の値は出典がないと使えません
+      placeholder: https://
+  - type: checkboxes
+    id: traits
+    attributes:
+      label: 当てはまる性質
+      options:
+        - label: 回転する部分がある
+        - label: ホースを差し込んでバンドで留める
+        - label: 手で開け閉めする弁がある
+  - type: textarea
+    id: why
+    attributes:
+      label: どんなときに必要か
+      description: この部品がないと困る場面があれば書いてください
