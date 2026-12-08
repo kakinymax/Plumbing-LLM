@@ -4,6 +4,9 @@
   "main": "src/worker.ts",
   "compatibility_date": "2026-11-20",
   "compatibility_flags": ["nodejs_compat"],
+  "build": { "command": "npm run build:web" },
+  // Web 画面（public/）。静的ファイルの配信は無料・回数無制限で、Worker の実行回数にも数えない
+  "assets": { "directory": "./public" },
   "rules": [{ "type": "Text", "globs": ["**/*.yaml"], "fallthrough": false }],
   "observability": { "enabled": false }
 }

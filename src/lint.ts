@@ -173,7 +173,7 @@ export function lint(
   input: Pick<SolveInput, "faucet" | "lines" | "simultaneous">,
   catalog: Catalog,
 ): LintResult {
-  const findings: (LintFinding & { penalty: number })[] = [];
+  const findings: LintFinding[] = [];
   const add = (code: string, penalty: number, message: string, partIds: string[]) =>
     findings.push({ code, penalty, message, partIds });
   const ref = new Map(catalog.parts.map((c) => [c.id, c]));
@@ -253,7 +253,7 @@ export function lint(
     p.connections.length * PENALTY.connection;
 
   return {
-    findings: findings.map(({ penalty: _, ...f }) => f),
+    findings,
     penalty,
     score: 100 - penalty,
   };

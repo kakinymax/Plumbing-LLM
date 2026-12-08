@@ -1,0 +1,42 @@
+import { describe, expect, it } from "vitest";
+import { loadCatalog } from "../../src/catalog/node.js";
+import type { SolveInput } from "../../src/schema.js";
+import { solve } from "../../src/solver.js";
+import { esc, resultHtml, scoreRows, threadLabel, toTree } from "../../src/web/view.js";
+
+const catalog = loadCatalog();
+const faucet = { standard: "W26", gender: "male", nominalSize: "W26" } as const;
+const A: SolveInput = { faucet, lines: [{ kind: "auto_valve" }, { kind: "sprinkler_hose" }], simultaneous: false };
+
+describe("view", () => {
+  it("HTML の特殊文字を逃がす", () => {
+    expect(esc(`<a href="x">&'`)).toBe("&lt;a href=&quot;x&quot;&gt;&amp;&#39;");
+  });
+
+  it("ねじを平易な言葉にする", () => {
+    expect(threadLabel({ standard: "G", gender: "male", nominalSize: "1/2" })).toBe("G1/2（おすねじ）");
+    expect(threadLabel({ standard: "hose_quick", gender: "female", nominalSize: "std" })).toBe("ワンタッチ（めす）");
+  });
+
+  it("構成図の木は蛇口から始まり、分岐で2つに分かれる", () => {
+    const best = solve(A, catalog).proposals[0]!;
+    const tree = toTree(best);
+    expect(tree.id).toBe("faucet");
+    const branch = tree.children[0]!.children[0]!;
+    expect(branch.children.map((c) => c.id).sort()).toEqual(["line:0", "line:1"]);
+  });
+
+  it("採点表の減点の合計は 100 − 点数", () => {
+    for (const p of solve(A, catalog).proposals) {
+      const total = scoreRows(p).reduce((a, r) => a + r.penalty, 0);
+      expect(100 - total).toBe(p.score);
+    }
+  });
+
+  it("結果にはおすすめの構成と、ほかの案が出る", () => {
+    const html = resultHtml(solve(A, catalog).proposals, catalog, A);
+    expect(html).toContain("おすすめの構成");
+    expect(html).toContain("ワンタッチ切替分岐");
+    expect(html).toContain("ほかの案");
+  });
+});
