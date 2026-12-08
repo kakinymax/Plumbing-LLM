@@ -29,14 +29,48 @@ const isBranch = (p: CatalogPart) => p.category === "tee" || p.category === "div
 
 export class UnsupportedInputError extends Error {}
 
+const threadKey = (t: Thread) => `${t.standard}/${t.gender}/${t.nominalSize}`;
+const isValve = (p: CatalogPart) => p.category.endsWith("_valve");
+
 /**
- * from の出口から、accept を満たす入口に届くまでの直列の部品の並びをすべて返す。
- * 部品なし（直結）も含む。同じ部品は1つの並びで1回まで。
+ * 並びに明らかな無駄がないか。無駄がある並びには、それより良い並びが必ず別にあるので探索で捨てる。
+ * - 外しても前後がそのままつながる部品（弁は除く）
+ * - 連続した2点以上を、既製品1点で置き換えられる（弁を含む並びは除く）
+ */
+function isMinimal(
+  from: Thread,
+  chain: CatalogPart[],
+  accept: (t: Thread) => boolean,
+  singles: Set<string>,
+  rules: Catalog["threads"]["rules"],
+): boolean {
+  const before = [from, ...chain.map((p) => outletsOf(p)[0]!.thread)];
+  for (let i = 0; i < chain.length; i++) {
+    if (isValve(chain[i]!)) continue;
+    const up = before[i]!;
+    const next = chain[i + 1];
+    const ok = next ? canConnect(up, inletOf(next).thread, rules) : accept(up);
+    if (ok) return false;
+  }
+  for (let i = 0; i < chain.length; i++) {
+    for (let j = i + 1; j < chain.length; j++) {
+      if (chain.slice(i, j + 1).some(isValve)) break;
+      const key = `${threadKey(inletOf(chain[i]!).thread)}>${threadKey(outletsOf(chain[j]!)[0]!.thread)}`;
+      if (singles.has(key)) return false;
+    }
+  }
+  return true;
+}
+
+/**
+ * from の出口から、accept を満たす入口に届くまでの直列の部品の並びを返す。
+ * 部品なし（直結）も含む。同じ部品は1つの並びで1回まで。明らかな無駄がある並びは除く。
  */
 function chains(from: Thread, accept: (t: Thread) => boolean, parts: CatalogPart[], rules: Catalog["threads"]["rules"], max: number): CatalogPart[][] {
+  const singles = new Set(parts.map((p) => `${threadKey(inletOf(p).thread)}>${threadKey(outletsOf(p)[0]!.thread)}`));
   const result: CatalogPart[][] = [];
   const walk = (cur: Thread, chain: CatalogPart[]) => {
-    if (accept(cur)) result.push(chain);
+    if (accept(cur) && isMinimal(from, chain, accept, singles, rules)) result.push(chain);
     if (chain.length >= max) return;
     for (const p of parts) {
       if (chain.includes(p)) continue;

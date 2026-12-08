@@ -49,10 +49,14 @@ describe("solve", () => {
     expect(() => solve(input, catalog)).toThrow(UnsupportedInputError);
   });
 
-  it("2本のラインでも速く終わる（Workers に載せるため）", () => {
-    const t = performance.now();
-    solve(two(true), catalog);
-    expect(performance.now() - t).toBeLessThan(500);
+  it("2本のラインでも Workers 無料枠（CPU 10ms）に収まる", () => {
+    for (let i = 0; i < 5; i++) solve(two(false), catalog); // 温める
+    const times = Array.from({ length: 9 }, () => {
+      const t = performance.now();
+      solve(two(false), catalog);
+      return performance.now() - t;
+    }).sort((a, b) => a - b);
+    expect(times[4]).toBeLessThan(10);
   });
 });
 
