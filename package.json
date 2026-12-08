@@ -14,15 +14,20 @@
     "test:acceptance": "vitest run --project acceptance",
     "test:all": "vitest run",
     "typecheck": "tsc --noEmit",
-    "validate:data": "vitest run --project unit tests/unit/catalog.test.ts"
+    "validate:data": "vitest run --project unit tests/unit/catalog.test.ts",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
   },
   "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "yaml": "^2.9.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261123.1",
     "@types/node": "^26.6.11",
     "typescript": "^7.0.2",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "wrangler": "^4.167.0"
   }
 }

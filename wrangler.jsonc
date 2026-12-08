@@ -1,0 +1,9 @@
+{
+  // 無料プランで使う。Durable Objects・KV・R2 など、超過分が課金されうる機能は使わない（CLAUDE.md）
+  "name": "plumbing-llm",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-11-20",
+  "compatibility_flags": ["nodejs_compat"],
+  "rules": [{ "type": "Text", "globs": ["**/*.yaml"], "fallthrough": false }],
+  "observability": { "enabled": false }
+}

@@ -1,0 +1,83 @@
+// MCP の公式クライアントでツールを呼び、Claude から呼ばれたときと同じ形で確かめる。
+
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { beforeAll, describe, expect, it } from "vitest";
+import { loadCatalog } from "../../src/catalog/node.js";
+import { createServer } from "../../src/mcp/server.js";
+
+const faucet = { standard: "W26", gender: "male", nominalSize: "W26" };
+let client: Client;
+
+beforeAll(async () => {
+  const [a, b] = InMemoryTransport.createLinkedPair();
+  await createServer(loadCatalog()).connect(a);
+  client = new Client({ name: "test", version: "0.0.0" });
+  await client.connect(b);
+});
+
+const call = async (name: string, args: Record<string, unknown> = {}) => {
+  const r = (await client.callTool({ name, arguments: args })) as { content: { text: string }[]; isError?: boolean };
+  const text = r.content[0]!.text;
+  return { isError: r.isError ?? false, text, json: () => JSON.parse(text) };
+};
+
+describe("MCP サーバー", () => {
+  it("ツールは4つ", async () => {
+    const { tools } = await client.listTools();
+    expect(tools.map((t) => t.name).sort()).toEqual(["explain_part", "lint", "list_requirements", "solve"]);
+  });
+
+  it("list_requirements は聞くことを返す", async () => {
+    const r = (await call("list_requirements")).json();
+    expect(r.questions.map((q: { field: string }) => q.field)).toEqual(["faucet", "lines", "simultaneous"]);
+  });
+
+  it("solve は元の相談（同時に使わない）に切替弁の構成を返す", async () => {
+    const r = (await call("solve", { faucet, lines: [{ kind: "auto_valve" }, { kind: "sprinkler_hose" }], simultaneous: false })).json();
+    expect(r.proposals[0].parts.map((p: { partRef: string }) => p.partRef)).toEqual(["fc_w26_quick", "dv_quick"]);
+    expect(r.disclaimer).toMatch(/漏れ確認/);
+  });
+
+  it("solve は対応していない入力をエラーで返す", async () => {
+    const r = await call("solve", { faucet, lines: [{ kind: "auto_valve" }, { kind: "sprinkler_hose" }, { kind: "sprinkler_hose" }], simultaneous: true });
+    expect(r.isError).toBe(true);
+  });
+
+  it("lint は利用者の構成の無駄を指摘する", async () => {
+    const r = (
+      await call("lint", {
+        faucet,
+        lines: [{ kind: "sprinkler_hose" }],
+        simultaneous: false,
+        parts: [
+          { id: "a", partRef: "fc_w26_quick" },
+          { id: "b", partRef: "hc_quick_swivel" },
+        ],
+        connections: [
+          { from: { part: "faucet", port: "outlet" }, to: { part: "a", port: "in" } },
+          { from: { part: "a", port: "out" }, to: { part: "b", port: "in" } },
+          { from: { part: "b", port: "out" }, to: { part: "line:0", port: "inlet" } },
+        ],
+      })
+    ).json();
+    expect(r.findings.map((f: { code: string }) => f.code)).toContain("removable_part");
+  });
+
+  it("lint は知らない部品をエラーで返す", async () => {
+    const r = await call("lint", {
+      faucet,
+      lines: [{ kind: "sprinkler_hose" }],
+      simultaneous: false,
+      parts: [{ id: "a", partRef: "no_such_part" }],
+      connections: [{ from: { part: "faucet", port: "outlet" }, to: { part: "a", port: "in" } }],
+    });
+    expect(r.isError).toBe(true);
+  });
+
+  it("explain_part は耐圧未確認を明示する", async () => {
+    const r = (await call("explain_part", { partRef: "dv_quick" })).json();
+    expect(r.name).toMatch(/切替/);
+    expect(r.pressure).toMatch(/耐圧未確認/);
+  });
+});

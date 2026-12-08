@@ -26,7 +26,10 @@ TypeScript / Vitest / Zod / Cloudflare Workers（Web 画面とリモート MCP �
 
 - `npm run validate:data`：部品データ（`data/*.yaml`）の検証だけを走らせる。`npm test` にも含まれる
 
-`npx wrangler deploy` は、作ったらここに追記する。
+- `npm run dev`：Workers をこの機械で動かす（`http://localhost:8787/mcp` が MCP の接続先）
+- `npm run deploy`：Cloudflare に公開する。ログイン（`npx wrangler login`）は人間が行う
+
+MCP サーバーは `src/mcp/server.ts`（ツール4つ）、Workers の入口は `src/worker.ts`。状態を持たないモードで、リクエストごとにサーバーを作る。
 
 部品データは `data/threads.yaml`（規格とつながる組み合わせ）、`data/parts.yaml`（抽象部品）、`data/lines.yaml`（ラインの末端の受け口）。形は `src/catalog/schema.ts`、ファイルをまたいだ検査は `src/catalog/parse.ts`。
 
