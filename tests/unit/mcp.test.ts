@@ -33,6 +33,17 @@ describe("MCP サーバー", () => {
     expect(r.questions.map((q: { field: string }) => q.field)).toEqual(["faucet", "lines", "lines[].inlet", "simultaneous"]);
   });
 
+  it("list_requirements の選択肢は、蛇口とつなぐ先の一覧データから作る", async () => {
+    const r = (await call("list_requirements")).json();
+    const faucetQ = r.questions.find((q: { field: string }) => q.field === "faucet");
+    expect(faucetQ.options).toHaveLength(3);
+    for (const o of faucetQ.options) expect(o.identify).toBeTruthy();
+    const linesQ = r.questions.find((q: { field: string }) => q.field === "lines");
+    expect(linesQ.options.map((o: { value: { kind: string } }) => o.value.kind)).toEqual(
+      expect.arrayContaining(["auto_valve", "solenoid_rc14", "sprinkler_hose"]),
+    );
+  });
+
   it("solve は元の相談（同時に使わない）に切替弁の構成を返す", async () => {
     const r = (await call("solve", { faucet, lines: [{ kind: "auto_valve" }, { kind: "sprinkler_hose" }], simultaneous: false })).json();
     expect(r.proposals[0].parts.map((p: { partRef: string }) => p.partRef)).toEqual(["fc_w26_quick", "dv_quick"]);

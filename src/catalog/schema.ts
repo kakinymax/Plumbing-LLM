@@ -1,7 +1,7 @@
 // 部品データ（data/*.yaml）の形。data/*.yaml が唯一の正で、ここはその形を決めるだけ。
 
 import { z } from "zod";
-import { LineKind, PartCategory, Port, Thread, ThreadStandard } from "../schema.js";
+import { PartCategory, Port, Thread, ThreadStandard } from "../schema.js";
 
 // ---- data/threads.yaml ----------------------------------------------------
 
@@ -60,23 +60,44 @@ export type CatalogPart = z.infer<typeof CatalogPart>;
 
 export const PartsFile = z.object({ parts: z.array(CatalogPart).min(1) });
 
-// ---- data/lines.yaml ------------------------------------------------------
+// ---- data/devices.yaml ----------------------------------------------------
 
-/** ラインの末端（手持ちの機器やホース）の受け口。どれか1つにつながればよい */
-export const LineDef = z.object({
-  kind: LineKind,
+/** 器具の性質 */
+export const DeviceTrait = z.enum([
+  "stops_flow", // 器具が水を出し止めする（使う間は蛇口を開けたままにするので、器具までの部品に常に水圧がかかる）
+]);
+export type DeviceTrait = z.infer<typeof DeviceTrait>;
+
+/** つなぐ先（手持ちの器具やホース）の受け口。どれか1つにつながればよい */
+export const DeviceDef = z.object({
+  id: z.string().regex(/^[a-z0-9_]+$/),
   name: z.string().min(1),
   inlets: z.array(Thread).min(1),
+  traits: z.array(DeviceTrait).default([]),
   note: z.string().optional(),
 });
-export type LineDef = z.infer<typeof LineDef>;
+export type DeviceDef = z.infer<typeof DeviceDef>;
 
-export const LinesFile = z.object({ lines: z.array(LineDef).min(1) });
+export const DevicesFile = z.object({ devices: z.array(DeviceDef).min(1) });
+
+// ---- data/faucets.yaml ----------------------------------------------------
+
+/** 起点になる蛇口。identify は知識のない人に聞くための見分け方 */
+export const FaucetDef = z.object({
+  id: z.string().regex(/^[a-z0-9_]+$/),
+  name: z.string().min(1),
+  outlet: Thread,
+  identify: z.string().min(1),
+});
+export type FaucetDef = z.infer<typeof FaucetDef>;
+
+export const FaucetsFile = z.object({ faucets: z.array(FaucetDef).min(1) });
 
 // ---- まとめ ---------------------------------------------------------------
 
 export interface Catalog {
   threads: ThreadsFile;
   parts: CatalogPart[];
-  lines: LineDef[];
+  devices: DeviceDef[];
+  faucets: FaucetDef[];
 }

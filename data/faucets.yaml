@@ -1,0 +1,19 @@
+# 起点になる蛇口の一覧と、その吐水口のねじ。見分け方は、知識のない人に聞くための文。
+# 入力の faucet には outlet のねじを書く。
+
+faucets:
+  - id: garden_g12
+    name: 先端にねじが切ってある横水栓・細め（G1/2）
+    outlet: { standard: G, gender: male, nominalSize: "1/2" }
+    identify: 先端のねじの山の外側の太さ（直径）が約21mm。
+  - id: garden_g34
+    name: 先端にねじが切ってある横水栓・太め（G3/4）
+    outlet: { standard: G, gender: male, nominalSize: "3/4" }
+    identify: >-
+      先端のねじの外径が約26mm で、ねじ山の間隔が約1.8mm。
+      外径は W26 とほぼ同じなので、太さだけでは見分けられない。ホースをつなぐ横水栓の先端ならこちら。
+  - id: swivel_w26
+    name: 首が回る蛇口の、パイプを外した根元（W26 山20）
+    outlet: { standard: W26, gender: male, nominalSize: W26 }
+    identify: >-
+      首の長いパイプが回る蛇口で、パイプを外した根元のねじ。外径は約26mm で、ねじ山の間隔が約1.3mm。

@@ -1,0 +1,28 @@
+# つなぐ先（手持ちの器具やホース）の一覧と、その受け口。
+# 上流の出口が inlets のどれか1つにつながれば、その器具に水が届く。器具そのものは構成に含めない。
+# 入力の lines[].kind にはこの id を書く。
+
+devices:
+  - id: auto_valve
+    name: 散水用のタイマー弁（手持ち）
+    inlets:
+      - { standard: hose_quick, gender: female, nominalSize: std }
+      - { standard: G, gender: female, nominalSize: "3/4" }
+    traits: [stops_flow]
+    # 手持ちの器具の入口がこれと違うときは、入力の lines[].inlet で指定する
+    note: 入口は、ワンタッチのコネクターか G3/4 めねじが多い。
+  - id: solenoid_rc14
+    name: 工業用の電磁弁（Rc1/4 めねじ、手持ち）
+    inlets:
+      - { standard: Rc, gender: female, nominalSize: "1/4" }
+    traits: [stops_flow]
+    note: >-
+      工場の機械向けの電磁弁に多い接続口。水に使える型か（本体の材質）、
+      家の水道の圧力で開く型か（最高作動圧力差）を、取扱説明書で確かめてもらう。
+  - id: sprinkler_hose
+    name: 散水ホース
+    inlets:
+      - { standard: hose_quick, gender: female, nominalSize: std }
+      - { standard: hose_barb, gender: female, nominalSize: "15" }
+    traits: []
+    note: ホース先端にコネクターが付いている場合と、ホースだけの場合。

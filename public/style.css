@@ -58,6 +58,7 @@ legend { font-weight: 700; margin-bottom: 4px; }
 .choice { display: flex; align-items: center; gap: 8px; padding: 4px 0; cursor: pointer; }
 .choice input { width: 18px; height: 18px; accent-color: var(--accent); }
 .hint { color: var(--muted); font-size: 0.85rem; margin: 2px 0 0; }
+.choice-hint { margin: 0 0 6px 26px; }
 fieldset.muted { opacity: 0.45; }
 
 h2 { font-size: 1.2rem; margin: 0 0 8px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }

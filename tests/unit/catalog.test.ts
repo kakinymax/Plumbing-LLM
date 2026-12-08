@@ -68,3 +68,35 @@ describe("checkCatalog が壊れたデータを見つける", () => {
     expect(checkCatalog(c).join("\n")).toMatch(/変換継手/);
   });
 });
+
+describe("つなぐ先と蛇口の一覧", () => {
+  const base = (): Catalog => structuredClone(loadCatalog());
+
+  it("今までのつなぐ先（auto_valve・sprinkler_hose）と、蛇口3種類がある", () => {
+    const c = loadCatalog();
+    expect(c.devices.map((d) => d.id)).toEqual(expect.arrayContaining(["auto_valve", "sprinkler_hose"]));
+    expect(c.faucets.map((f) => f.outlet.nominalSize).sort()).toEqual(["1/2", "3/4", "W26"]);
+  });
+
+  it("どの蛇口にも見分け方がある", () => {
+    for (const f of loadCatalog().faucets) expect(f.identify.length).toBeGreaterThan(5);
+  });
+
+  it("器具の ID の重複を見つける", () => {
+    const c = base();
+    c.devices.push(c.devices[0]!);
+    expect(checkCatalog(c).join("\n")).toMatch(/devices.yaml: .* が重複/);
+  });
+
+  it("めねじの吐水口を見つける", () => {
+    const c = base();
+    c.faucets[0]!.outlet = { ...c.faucets[0]!.outlet, gender: "female" };
+    expect(checkCatalog(c).join("\n")).toMatch(/吐水口はおねじ/);
+  });
+
+  it("どの部品にもつながらない器具を見つける", () => {
+    const c = base();
+    c.devices[0]!.inlets = [{ standard: "R", gender: "female", nominalSize: "1/8" }];
+    expect(checkCatalog(c).join("\n")).toMatch(/につながる出口を持つ部品がない/);
+  });
+});

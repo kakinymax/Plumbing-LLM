@@ -2,14 +2,15 @@
 // fs を使わないので Workers からも使える。
 
 import { parse as parseYaml } from "yaml";
-import { LineKind, type Port } from "../schema.js";
+import type { Port } from "../schema.js";
 import { canConnect } from "./compat.js";
-import { type Catalog, type CatalogPart, LinesFile, PartsFile, ThreadsFile } from "./schema.js";
+import { type Catalog, type CatalogPart, DevicesFile, FaucetsFile, PartsFile, ThreadsFile } from "./schema.js";
 
 export interface CatalogSources {
   threads: string;
   parts: string;
-  lines: string;
+  devices: string;
+  faucets: string;
 }
 
 export class CatalogError extends Error {
@@ -29,10 +30,11 @@ export function parseCatalog(src: CatalogSources): Catalog {
   };
   const threads = read("threads.yaml", src.threads, ThreadsFile);
   const parts = read("parts.yaml", src.parts, PartsFile);
-  const lines = read("lines.yaml", src.lines, LinesFile);
-  if (!threads || !parts || !lines) throw new CatalogError(problems);
+  const devices = read("devices.yaml", src.devices, DevicesFile);
+  const faucets = read("faucets.yaml", src.faucets, FaucetsFile);
+  if (!threads || !parts || !devices || !faucets) throw new CatalogError(problems);
 
-  const catalog: Catalog = { threads, parts: parts.parts, lines: lines.lines };
+  const catalog: Catalog = { threads, parts: parts.parts, devices: devices.devices, faucets: faucets.faucets };
   problems.push(...checkCatalog(catalog));
   if (problems.length > 0) throw new CatalogError(problems);
   return catalog;
@@ -76,15 +78,21 @@ export function checkCatalog(c: Catalog): string[] {
     problems.push(...checkCategory(where, p, i, o));
   }
 
-  // ライン
-  for (const d of duplicates(c.lines.map((l) => l.kind))) problems.push(`lines.yaml: ${d} が重複`);
-  for (const kind of LineKind.options) {
-    if (!c.lines.some((l) => l.kind === kind)) problems.push(`lines.yaml: ${kind} の定義がない`);
-  }
-  for (const l of c.lines) {
-    l.inlets.forEach((t, n) => checkThreadSize(`lines.yaml: ${l.kind}.inlets[${n}]`, { thread: t }));
+  // つなぐ先
+  for (const d of duplicates(c.devices.map((l) => l.id))) problems.push(`devices.yaml: ${d} が重複`);
+  for (const l of c.devices) {
+    l.inlets.forEach((t, n) => checkThreadSize(`devices.yaml: ${l.id}.inlets[${n}]`, { thread: t }));
     const feedable = c.parts.some((p) => outs(p).some((o) => l.inlets.some((t) => canConnect(o.thread, t, c.threads.rules))));
-    if (!feedable) problems.push(`lines.yaml: ${l.kind} につながる出口を持つ部品がない`);
+    if (!feedable) problems.push(`devices.yaml: ${l.id} につながる出口を持つ部品がない`);
+  }
+
+  // 蛇口
+  for (const d of duplicates(c.faucets.map((f) => f.id))) problems.push(`faucets.yaml: ${d} が重複`);
+  for (const f of c.faucets) {
+    checkThreadSize(`faucets.yaml: ${f.id}.outlet`, { thread: f.outlet });
+    if (f.outlet.gender !== "male") problems.push(`faucets.yaml: ${f.id} の吐水口はおねじ`);
+    const usable = c.parts.some((p) => ins(p).some((i) => canConnect(f.outlet, i.thread, c.threads.rules)));
+    if (!usable) problems.push(`faucets.yaml: ${f.id} につながる入口を持つ部品がない`);
   }
 
   return problems;

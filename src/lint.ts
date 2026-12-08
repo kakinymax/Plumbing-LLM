@@ -150,15 +150,19 @@ function findReplaceable(path: Step[], catalog: Catalog): { steps: Step[]; with:
 }
 
 /**
- * ライン i の末端の受け口。入力で入口のねじが指定されていればそれだけ、なければ lines.yaml の候補。
+ * ライン i の末端の受け口。入力で入口のねじが指定されていればそれだけ、なければ devices.yaml の候補。
  * ラインがなければ undefined。
  */
 export function lineInlets(input: Pick<SolveInput, "lines">, i: number, catalog: Catalog): Thread[] | undefined {
   const line = input.lines[i];
   if (!line) return undefined;
   if (line.inlet) return [line.inlet];
-  return catalog.lines.find((l) => l.kind === line.kind)?.inlets;
+  return catalog.devices.find((d) => d.id === line.kind)?.inlets;
 }
+
+/** 器具が水を出し止めするか（使う間は蛇口を開けたままにする） */
+export const stopsFlow = (kind: string, catalog: Catalog) =>
+  catalog.devices.find((d) => d.id === kind)?.traits.includes("stops_flow") ?? false;
 
 /** 直列の部品のうち、外しても前後がそのままつながるもの */
 function findRemovable(
@@ -331,15 +335,15 @@ export function lint(
     add("replaceable_sequence", PENALTY.replaceableSequence, `${r.steps.length}点の並びは「${r.with.name}」1点で置き換えられます`, ids);
   }
 
-  // 常に水圧がかかる区間の弱点。自動弁を使う間は蛇口を開けたままにするので、
-  // 自動弁ラインへの経路と、チーズで分けた場合はそこから先のすべての枝に常に水圧がかかる
+  // 常に水圧がかかる区間の弱点。水を出し止めする器具（自動弁など）を使う間は蛇口を開けたままにするので、
+  // その器具への経路と、チーズで分けた場合はそこから先のすべての枝に常に水圧がかかる
   const pressurized = new Set<string>();
-  const hasAutoValve = input.lines.some((l) => l.kind === "auto_valve");
-  if (hasAutoValve && p.parts.some((x) => x.category === "tee")) {
+  const stops = input.lines.map((l) => stopsFlow(l.kind, catalog));
+  if (stops.some(Boolean) && p.parts.some((x) => x.category === "tee")) {
     p.parts.forEach((x) => pressurized.add(x.id));
   } else {
-    input.lines.forEach((l, i) => {
-      if (l.kind === "auto_valve") for (const s of paths.get(i) ?? []) pressurized.add(s.part.id);
+    stops.forEach((s, i) => {
+      if (s) for (const step of paths.get(i) ?? []) pressurized.add(step.part.id);
     });
   }
   for (const part of p.parts) {

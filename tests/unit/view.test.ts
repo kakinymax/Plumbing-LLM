@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { loadCatalog } from "../../src/catalog/node.js";
 import type { SolveInput } from "../../src/schema.js";
 import { solve } from "../../src/solver.js";
-import { esc, resultHtml, scoreRows, threadLabel, toTree } from "../../src/web/view.js";
+import { deviceOptionsHtml, esc, faucetOptionsHtml, resultHtml, scoreRows, threadLabel, toTree } from "../../src/web/view.js";
 
 const catalog = loadCatalog();
 const faucet = { standard: "W26", gender: "male", nominalSize: "W26" } as const;
@@ -41,6 +41,16 @@ describe("view", () => {
     };
     const html = resultHtml(solve(input, catalog).proposals, catalog, input);
     expect(html).toContain("入口 Rc1/4（めすねじ）");
+  });
+
+  it("前提フォームの選択肢を一覧データから作り、指定したものに印を付ける", () => {
+    const f = faucetOptionsHtml(catalog, "swivel_w26");
+    expect(f.match(/type="radio"/g)).toHaveLength(catalog.faucets.length);
+    expect(f).toContain('value="swivel_w26" checked');
+    const d = deviceOptionsHtml(catalog, ["auto_valve"]);
+    expect(d.match(/type="checkbox"/g)).toHaveLength(catalog.devices.length);
+    expect(d).toContain('value="auto_valve" checked');
+    expect(d).not.toContain('value="sprinkler_hose" checked');
   });
 
   it("結果にはおすすめの構成と、ほかの案が出る", () => {

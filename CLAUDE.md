@@ -35,7 +35,7 @@ Web 画面は `public/`（HTML・CSS）と `src/web/`（表示は `view.ts`、�
 
 MCP サーバーは `src/mcp/server.ts`（ツール4つ）、Workers の入口は `src/worker.ts`。状態を持たないモードで、リクエストごとにサーバーを作る。
 
-部品データは `data/threads.yaml`（規格とつながる組み合わせ）、`data/parts.yaml`（抽象部品）、`data/lines.yaml`（ラインの末端の受け口）。形は `src/catalog/schema.ts`、ファイルをまたいだ検査は `src/catalog/parse.ts`。
+部品データは `data/threads.yaml`（規格とつながる組み合わせ）、`data/parts.yaml`（抽象部品）、`data/devices.yaml`（つなぐ先の器具と受け口。入力の `lines[].kind` はこの id）、`data/faucets.yaml`（起点の蛇口と見分け方）。画面と MCP の選択肢はこの2つから作る。形は `src/catalog/schema.ts`、ファイルをまたいだ検査は `src/catalog/parse.ts`。
 
 合格テストはソルバーの採点を信用せず、構成の形だけで判定する（`tests/acceptance/helpers.ts`）。ソルバーの入出力は `src/schema.ts`、経路探索は `src/solver.ts`、無駄チェックと採点（減点の重み `PENALTY`）は `src/lint.ts`。
 

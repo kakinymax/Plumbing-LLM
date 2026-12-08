@@ -30,10 +30,10 @@ export type Thread = z.infer<typeof Thread>;
 // ---- 入力 ----------------------------------------------------------------
 
 /**
- * 蛇口の下流につなぎたい用途。
- * auto_valve は「手持ちの自動弁（タイマー弁など）の入口までつなぐ」意味で、自動弁そのものは構成に含めない。
+ * 蛇口の下流につなぐ器具。data/devices.yaml の id（auto_valve、sprinkler_hose など）。
+ * 構成は器具の入口までで、器具そのものは含めない。一覧にない id は計算のときに断る。
  */
-export const LineKind = z.enum(["auto_valve", "sprinkler_hose"]);
+export const LineKind = z.string().regex(/^[a-z0-9_]+$/);
 export type LineKind = z.infer<typeof LineKind>;
 
 export const SolveInput = z.object({
@@ -44,7 +44,7 @@ export const SolveInput = z.object({
     .array(
       z.object({
         kind: LineKind,
-        /** 手持ちの機器の入口のねじがわかっているとき。lines.yaml の受け口の候補の代わりに使う */
+        /** 手持ちの器具の入口のねじがわかっているとき。devices.yaml の受け口の候補の代わりに使う */
         inlet: Thread.optional(),
       }),
     )
