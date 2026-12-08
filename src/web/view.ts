@@ -1,0 +1,146 @@
+// Web 画面の表示。構成を HTML の文字列にする（DOM を使わないのでテストできる）。
+
+import type { Catalog } from "../catalog/schema.js";
+import { PENALTY } from "../lint.js";
+import { FAUCET_PART, type Part, type Proposal, type SolveInput, type Thread } from "../schema.js";
+
+export const esc = (s: string) =>
+  s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+
+const STANDARD_LABEL: Record<Thread["standard"], string> = {
+  W26: "W26",
+  G: "G",
+  R: "R",
+  Rc: "Rc",
+  hose_quick: "ワンタッチ",
+  hose_barb: "ホース差し込み",
+};
+
+export function threadLabel(t: Thread): string {
+  const g = t.gender === "male" ? "おす" : "めす";
+  if (t.standard === "hose_quick") return `ワンタッチ（${g}）`;
+  if (t.standard === "hose_barb") return `ホース差し込み ${t.nominalSize}mm（${g}）`;
+  if (t.standard === "W26") return `W26（${g}ねじ）`;
+  return `${STANDARD_LABEL[t.standard]}${t.nominalSize}（${g}ねじ）`;
+}
+
+// ---- 構成図 ----------------------------------------------------------------
+
+interface TreeNode {
+  id: string;
+  children: TreeNode[];
+}
+
+/** 接続から、蛇口を根とする木を作る */
+export function toTree(p: Pick<Proposal, "connections">): TreeNode {
+  const build = (id: string, seen: Set<string>): TreeNode => {
+    if (seen.has(id)) return { id, children: [] };
+    const next = new Set(seen).add(id);
+    return { id, children: p.connections.filter((c) => c.from.part === id).map((c) => build(c.to.part, next)) };
+  };
+  return build(FAUCET_PART, new Set());
+}
+
+interface Ctx {
+  parts: Map<string, Part>;
+  catalog: Catalog;
+  input: SolveInput;
+  flagged: Set<string>;
+}
+
+function nodeHtml(id: string, ctx: Ctx): string {
+  if (id === FAUCET_PART) {
+    return `<div class="node node-end"><span class="node-kind">蛇口</span><span class="node-name">${esc(threadLabel(ctx.input.faucet))}</span></div>`;
+  }
+  if (id.startsWith("line:")) {
+    const kind = ctx.input.lines[Number(id.slice(5))]?.kind;
+    const name = ctx.catalog.lines.find((l) => l.kind === kind)?.name ?? kind ?? id;
+    return `<div class="node node-end"><span class="node-kind">つなぐ先</span><span class="node-name">${esc(name)}</span></div>`;
+  }
+  const part = ctx.parts.get(id);
+  if (!part) return "";
+  const c = ctx.catalog.parts.find((x) => x.id === part.partRef);
+  const inlet = part.ports.find((x) => x.direction === "inlet");
+  const outlets = part.ports.filter((x) => x.direction === "outlet");
+  const ports = inlet
+    ? `<span class="node-ports">${esc(threadLabel(inlet.thread))} → ${esc(outlets.map((o) => threadLabel(o.thread)).join("・"))}</span>`
+    : "";
+  const warn = ctx.flagged.has(id) ? `<span class="node-warn" title="指摘あり">!</span>` : "";
+  return `<div class="node${ctx.flagged.has(id) ? " node-flagged" : ""}">${warn}<span class="node-name">${esc(c?.name ?? part.partRef)}</span>${ports}</div>`;
+}
+
+function treeHtml(n: TreeNode, ctx: Ctx): string {
+  const self = nodeHtml(n.id, ctx);
+  if (n.children.length === 0) return self;
+  if (n.children.length === 1) return `${self}<div class="arrow" aria-hidden="true"></div>${treeHtml(n.children[0]!, ctx)}`;
+  const cols = n.children.map((c) => `<div class="branch-col"><div class="arrow" aria-hidden="true"></div>${treeHtml(c, ctx)}</div>`).join("");
+  return `${self}<div class="branch">${cols}</div>`;
+}
+
+export function diagramHtml(p: Proposal, catalog: Catalog, input: SolveInput): string {
+  const flagged = new Set(p.findings.filter((f) => f.code !== "pressure_unverified").flatMap((f) => f.partIds));
+  const ctx: Ctx = { parts: new Map(p.parts.map((x) => [x.id, x])), catalog, input, flagged };
+  return `<div class="diagram" role="img" aria-label="部品のつながり">${treeHtml(toTree(p), ctx)}</div>`;
+}
+
+// ---- 採点表 ----------------------------------------------------------------
+
+export interface ScoreRow {
+  label: string;
+  penalty: number;
+}
+
+/** 減点の内訳。耐圧未確認はまとめて1行にする */
+export function scoreRows(p: Proposal): ScoreRow[] {
+  const rows: ScoreRow[] = [];
+  const unverified = p.findings.filter((f) => f.code === "pressure_unverified");
+  for (const f of p.findings) if (f.code !== "pressure_unverified") rows.push({ label: f.message, penalty: f.penalty });
+  if (unverified.length > 0) {
+    rows.push({ label: `耐圧未確認の部品 ${unverified.length}点（出典のある耐圧値がない）`, penalty: unverified.reduce((a, f) => a + f.penalty, 0) });
+  }
+  rows.push({ label: `部品 ${p.parts.length}点`, penalty: p.parts.length * PENALTY.part });
+  rows.push({ label: `接続 ${p.connections.length}か所`, penalty: p.connections.length * PENALTY.connection });
+  return rows;
+}
+
+export function scoreTableHtml(p: Proposal): string {
+  const rows = scoreRows(p)
+    .map((r) => `<tr><td>${esc(r.label)}</td><td class="num">−${r.penalty}</td></tr>`)
+    .join("");
+  return `<table class="score"><thead><tr><th>減点の理由</th><th class="num">点</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td>点数（100 − 減点）</td><td class="num">${p.score}</td></tr></tfoot></table>`;
+}
+
+// ---- 全体 ------------------------------------------------------------------
+
+const partNames = (p: Proposal, catalog: Catalog) =>
+  p.parts.map((x) => catalog.parts.find((c) => c.id === x.partRef)?.name ?? x.partRef);
+
+/** 2番目以降の案で、最初の案より点が低い主な理由 */
+function lossReasons(p: Proposal, best: Proposal): string[] {
+  const bestCodes = new Set(best.findings.map((f) => f.code));
+  const own = p.findings.filter((f) => f.code !== "pressure_unverified" && !bestCodes.has(f.code)).map((f) => f.message);
+  if (p.parts.length > best.parts.length) own.push(`部品が${p.parts.length - best.parts.length}点多い`);
+  return own;
+}
+
+export function resultHtml(proposals: Proposal[], catalog: Catalog, input: SolveInput): string {
+  const [best, ...others] = proposals;
+  if (!best) return `<p class="empty">つながる構成が見つかりませんでした。</p>`;
+  const list = (p: Proposal) => `<ol class="parts">${partNames(p, catalog).map((n) => `<li>${esc(n)}</li>`).join("")}</ol>`;
+  const otherHtml = others
+    .map((p) => {
+      const reasons = lossReasons(p, best);
+      return `<li><details><summary><span class="other-score">${p.score}点</span> ${esc(partNames(p, catalog).join(" ＋ "))}</summary>${
+        reasons.length ? `<ul class="reasons">${reasons.map((r) => `<li>${esc(r)}</li>`).join("")}</ul>` : ""
+      }${diagramHtml(p, catalog, input)}${scoreTableHtml(p)}</details></li>`;
+    })
+    .join("");
+  return `
+    <section class="card best" aria-labelledby="best-title">
+      <h2 id="best-title">おすすめの構成 <span class="badge">${best.score}点</span></h2>
+      <h3>用意する部品</h3>${list(best)}
+      <h3>つなぎ方</h3>${diagramHtml(best, catalog, input)}
+      <h3>採点</h3>${scoreTableHtml(best)}
+    </section>
+    ${others.length ? `<section class="card" aria-labelledby="others-title"><h2 id="others-title">ほかの案と、選ばなかった理由</h2><ul class="others">${otherHtml}</ul></section>` : ""}`;
+}

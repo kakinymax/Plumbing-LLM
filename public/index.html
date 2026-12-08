@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Plumbing LLM</title>
+  <meta name="description" content="屋外の蛇口まわりの部品構成を、無駄を指摘しながら提案します。">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="site">
+    <h1>Plumbing LLM</h1>
+    <p class="lead">屋外の蛇口に何をつなぎたいかを選ぶと、必要な部品と、無駄のないつなぎ方を提案します。</p>
+  </header>
+
+  <main>
+    <form id="conditions" class="card" aria-label="前提">
+      <fieldset>
+        <legend>蛇口の形</legend>
+        <label class="choice"><input type="radio" name="faucet" value="W26" checked> 屋外の横水栓（先端にねじが切ってあるもの）</label>
+        <p class="hint">今はこの形の蛇口にだけ対応しています。</p>
+      </fieldset>
+
+      <fieldset>
+        <legend>蛇口の先につなぐもの</legend>
+        <label class="choice"><input type="checkbox" name="line" value="auto_valve" checked> 自動弁（手持ちのタイマー弁など）</label>
+        <label class="choice"><input type="checkbox" name="line" value="sprinkler_hose" checked> 散水ホース</label>
+        <p class="hint">自動弁は持っている前提で、自動弁そのものは部品に含めません。</p>
+      </fieldset>
+
+      <fieldset id="simultaneous">
+        <legend>2つを同時に使いますか</legend>
+        <label class="choice"><input type="radio" name="simultaneous" value="no" checked> 同時には使わない</label>
+        <label class="choice"><input type="radio" name="simultaneous" value="yes"> 同時に使う</label>
+      </fieldset>
+    </form>
+
+    <div id="result" aria-live="polite"></div>
+
+    <p class="disclaimer">提案は参考情報です。施工と、取り付け後の漏れ確認はご自身の責任で行ってください。対象は蛇口の吐水口より下流だけです。部品の耐圧は、出典のある値をまだ調べていないため「未確認」として減点しています。</p>
+  </main>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

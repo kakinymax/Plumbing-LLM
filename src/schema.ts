@@ -94,6 +94,8 @@ export const LintFinding = z.object({
   code: z.string().min(1),
   message: z.string().min(1),
   partIds: z.array(z.string()),
+  /** この指摘での減点 */
+  penalty: z.number(),
 });
 export type LintFinding = z.infer<typeof LintFinding>;
 
