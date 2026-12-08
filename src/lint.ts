@@ -272,9 +272,13 @@ export function lint(
   p: Pick<Proposal, "parts" | "connections">,
   input: Pick<SolveInput, "faucet" | "lines" | "simultaneous">,
   catalog: Catalog,
+  /** trusted: ソルバーが組み立てた構成なので、つながるかの検査を省く（外から来た構成には使わない） */
+  options: { trusted?: boolean } = {},
 ): LintResult {
-  const problems = checkStructure(p, input, catalog);
-  if (problems.length > 0) throw new InvalidConfigError(problems);
+  if (!options.trusted) {
+    const problems = checkStructure(p, input, catalog);
+    if (problems.length > 0) throw new InvalidConfigError(problems);
+  }
   const findings: LintFinding[] = [];
   const add = (code: string, penalty: number, message: string, partIds: string[]) =>
     findings.push({ code, penalty, message, partIds });

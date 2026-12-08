@@ -17,6 +17,7 @@ const LIMITS = [
   { single: 3, pre: 3, post: 2 },
   { single: 4, pre: 3, post: 3 },
 ] as const;
+const SHORT_POST = LIMITS[0].post;
 /** 返す候補の数 */
 const MAX_PROPOSALS = 5;
 
@@ -119,8 +120,16 @@ function enumerate(
       if (pre.length === 0) continue;
       // 出口 a → ライン0, b → ライン1。出口の形が違う分岐に備えて逆向きも試す
       for (const [toLine0, toLine1] of [[oa, ob], [ob, oa]] as const) {
-        const post0 = chains(toLine0.thread, acceptsLine(0), serial, rules, limit.post);
-        const post1 = chains(toLine1.thread, acceptsLine(1), serial, rules, limit.post);
+        // 長い並びは、短い並びでは届かない枝にだけ使う（もう一方の枝まで長く探すと候補が増えすぎる）
+        const post = (from: Thread, accept: (t: Thread) => boolean) => {
+          let found: CatalogPart[][] = [];
+          for (let max = SHORT_POST; max <= limit.post && found.length === 0; max++) {
+            found = chains(from, accept, serial, rules, max);
+          }
+          return found;
+        };
+        const post0 = post(toLine0.thread, acceptsLine(0));
+        const post1 = post(toLine1.thread, acceptsLine(1));
         for (const p0 of pre) {
           for (const c0 of post0) {
             for (const c1 of post1) {
@@ -210,24 +219,31 @@ export function solveUncached(input: SolveInput, catalog: Catalog): SolveResult 
 
   if (candidates.length === 0) throw new UnsupportedInputError("この前提でつながる構成が見つかりませんでした");
 
+  // 構成は自分で組み立てたので、つながるかの検査（checkStructure）は省く
   const scored = candidates.map((c) => {
-    const r = lint(c, input, catalog);
+    const r = lint(c, input, catalog, { trusted: true });
     return { ...c, findings: r.findings, score: r.score };
   });
   // 点数の高い順。同点なら部品の少ない順、ねじ込みの少ない順（ワンタッチは工具もテープも要らない）、
-  // 最後に部品 ID の並び（コード順）で決める（結果を毎回同じにする）
-  const sig = (p: Proposal) => p.parts.map((x) => x.partRef).join(",");
-  const threaded = (p: Proposal) =>
-    p.parts.filter((x) => x.ports.some((pt) => ["G", "R", "Rc"].includes(pt.thread.standard))).length;
+  // 最後に部品 ID の並び（コード順）で決める（結果を毎回同じにする）。比べる値は先に1回だけ作る
+  const keyed = scored.map((p) => ({
+    p,
+    threaded: p.parts.filter((x) => x.ports.some((pt) => ["G", "R", "Rc"].includes(pt.thread.standard))).length,
+    sig: p.parts.map((x) => x.partRef).join(","),
+  }));
   const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
-  scored.sort(
-    (a, b) => b.score - a.score || a.parts.length - b.parts.length || threaded(a) - threaded(b) || cmp(sig(a), sig(b)),
+  keyed.sort(
+    (a, b) =>
+      b.p.score - a.p.score ||
+      a.p.parts.length - b.p.parts.length ||
+      a.threaded - b.threaded ||
+      cmp(a.sig, b.sig),
   );
 
   // 同じ部品の組み合わせ（つなぐ向きだけ違う）は1つにまとめる
   const seen = new Set<string>();
   const proposals: Proposal[] = [];
-  for (const p of scored) {
+  for (const { p } of keyed) {
     const k = [...p.parts.map((x) => x.partRef)].sort().join(",");
     if (seen.has(k)) continue;
     seen.add(k);
