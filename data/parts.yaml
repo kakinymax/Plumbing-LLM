@@ -43,14 +43,16 @@ parts:
     ports:
       - { id: in, direction: inlet, thread: { standard: G, gender: female, nominalSize: "1/2" } }
       - { id: out, direction: outlet, thread: { standard: hose_quick, gender: male, nominalSize: std } }
-    pressure: null
+    pressure: { maxMPa: 0.7, source: "https://www.takagi-member.jp/store/products/detail/329" }
+    note: 耐圧はタカギ「メタルネジ付蛇口ニップル（G1/2、G312）」の最大使用可能水圧（代表例）。
   - id: ad_g34_quick
     name: ネジ付ニップル（G3/4 めねじ → ワンタッチ）
     category: adapter
     ports:
       - { id: in, direction: inlet, thread: { standard: G, gender: female, nominalSize: "3/4" } }
       - { id: out, direction: outlet, thread: { standard: hose_quick, gender: male, nominalSize: std } }
-    pressure: null
+    pressure: { maxMPa: 0.7, source: "https://www.takagi-member.jp/store/products/detail/330" }
+    note: 耐圧はタカギ「メタルネジ付蛇口ニップルL（G3/4、G313）」の最大使用可能水圧（代表例）。
   - id: ad_quick_g12
     name: ネジ付コネクター（ワンタッチ → G1/2 おねじ）
     category: adapter
