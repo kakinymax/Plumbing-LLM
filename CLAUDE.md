@@ -17,7 +17,14 @@ TypeScript / Vitest / Zod / Cloudflare Workers（Web 画面とリモート MCP �
 
 ## コマンド
 
-雛形を作ったらここに追記する（`npm test`、データ検証、`npx wrangler deploy` など）。
+- `npm test`：単体テスト（`tests/unit/`）。常に緑を保つ
+- `npm run test:acceptance`：合格テスト A〜C（`tests/acceptance/`）。ソルバーができるまでは失敗してよい
+- `npm run test:all`：両方
+- `npm run typecheck`：型検査
+
+データ検証・`npx wrangler deploy` は、作ったらここに追記する。
+
+合格テストはソルバーの採点を信用せず、構成の形だけで判定する（`tests/acceptance/helpers.ts`）。ソルバーの入出力は `src/schema.ts`。
 
 ## 人間を呼ぶとき
 

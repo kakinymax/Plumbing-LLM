@@ -1,0 +1,107 @@
+import { z } from "zod";
+
+// ---- ねじ ----------------------------------------------------------------
+
+/**
+ * ねじ規格。
+ * - W26: 横水栓の吐水口ねじ（W26 山20）
+ * - G: 管用平行ねじ / R: 管用テーパおねじ / Rc: 管用テーパめねじ
+ * - hose_quick: 散水ホース用のワンタッチ接続（ねじではないが接続規格として扱う）
+ * - hose_barb: ホースの差し込み（＋バンド）
+ */
+export const ThreadStandard = z.enum(["W26", "G", "R", "Rc", "hose_quick", "hose_barb"]);
+export type ThreadStandard = z.infer<typeof ThreadStandard>;
+
+export const Gender = z.enum(["male", "female", "none"]);
+export type Gender = z.infer<typeof Gender>;
+
+/** 接続口のねじ。nominalSize は呼び径（"1/2", "3/4", "W26" など）。 */
+export const Thread = z.object({
+  standard: ThreadStandard,
+  gender: Gender,
+  nominalSize: z.string().min(1),
+});
+export type Thread = z.infer<typeof Thread>;
+
+// ---- 入力 ----------------------------------------------------------------
+
+/**
+ * 蛇口の下流につなぎたい用途。
+ * auto_valve は「手持ちの自動弁（タイマー弁など）の入口までつなぐ」意味で、自動弁そのものは構成に含めない。
+ */
+export const LineKind = z.enum(["auto_valve", "sprinkler_hose"]);
+export type LineKind = z.infer<typeof LineKind>;
+
+export const SolveInput = z.object({
+  /** 蛇口の吐水口ねじ */
+  faucet: Thread,
+  /** つなぎたいライン（1本以上） */
+  lines: z.array(z.object({ kind: LineKind })).min(1),
+  /** 複数ラインを同時に使うか。ラインが1本なら無視する */
+  simultaneous: z.boolean(),
+});
+export type SolveInput = z.infer<typeof SolveInput>;
+
+// ---- 出力 ----------------------------------------------------------------
+
+/** 抽象部品の種類 */
+export const PartCategory = z.enum([
+  "faucet_connector", // 蛇口ニップル・水栓継手
+  "adapter", // 規格の変換継手（同じ呼び径でねじ規格だけ変える）
+  "reducer", // 径違い継手（径を絞る／広げる）
+  "tee", // チーズ（分岐）
+  "diverter_valve", // 切替弁（どちらか一方に流す）
+  "solenoid_valve", // 電磁弁（自動弁）
+  "hose_connector", // ホース接続
+]);
+export type PartCategory = z.infer<typeof PartCategory>;
+
+export const Port = z.object({
+  id: z.string().min(1),
+  direction: z.enum(["inlet", "outlet"]),
+  thread: Thread,
+});
+export type Port = z.infer<typeof Port>;
+
+export const Part = z.object({
+  /** 構成内で一意な ID */
+  id: z.string().min(1),
+  /** data/*.yaml の抽象部品 ID */
+  partRef: z.string().min(1),
+  category: PartCategory,
+  ports: z.array(Port).min(1),
+});
+export type Part = z.infer<typeof Part>;
+
+/** 接続の端点。蛇口は part: "faucet"、ラインの末端は part: "line:<index>" */
+export const Endpoint = z.object({ part: z.string().min(1), port: z.string().min(1) });
+export type Endpoint = z.infer<typeof Endpoint>;
+
+export const Connection = z.object({ from: Endpoint, to: Endpoint });
+export type Connection = z.infer<typeof Connection>;
+
+export const FAUCET_PART = "faucet";
+export const FAUCET_PORT = "outlet";
+export const lineEndpoint = (index: number): Endpoint => ({ part: `line:${index}`, port: "inlet" });
+
+export const LintFinding = z.object({
+  code: z.string().min(1),
+  message: z.string().min(1),
+  partIds: z.array(z.string()),
+});
+export type LintFinding = z.infer<typeof LintFinding>;
+
+export const Proposal = z.object({
+  parts: z.array(Part),
+  /** 水の流れの向き（from が上流） */
+  connections: z.array(Connection),
+  findings: z.array(LintFinding),
+  score: z.number(),
+});
+export type Proposal = z.infer<typeof Proposal>;
+
+export const SolveResult = z.object({
+  /** 良い順。先頭が「最初の回答」 */
+  proposals: z.array(Proposal).min(1),
+});
+export type SolveResult = z.infer<typeof SolveResult>;

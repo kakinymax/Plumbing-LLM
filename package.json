@@ -1,0 +1,26 @@
+{
+  "name": "plumbing-llm",
+  "version": "0.0.0",
+  "private": true,
+  "description": "蛇口まわりの分岐・自動弁の部品構成を、無駄を指摘しながら提案する選定AIです。",
+  "license": "MIT",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kakinymax/Plumbing-LLM.git"
+  },
+  "scripts": {
+    "test": "vitest run --project unit",
+    "test:acceptance": "vitest run --project acceptance",
+    "test:all": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}
