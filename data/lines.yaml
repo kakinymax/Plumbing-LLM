@@ -1,0 +1,18 @@
+# ラインの末端（手持ちの機器やホース）の受け口。
+# 上流の出口が inlets のどれか1つにつながれば、そのラインに水が届く。
+
+lines:
+  - kind: auto_valve
+    name: 自動弁（手持ち）
+    inlets:
+      - { standard: hose_quick, gender: female, nominalSize: std }
+      - { standard: G, gender: female, nominalSize: "3/4" }
+    note: >-
+      仮置き。散水用タイマー弁の入口は、ワンタッチのコネクターか G3/4 めねじが多い。
+      手持ちの自動弁の入口を確かめたら直す。自動弁そのものは構成に含めない。
+  - kind: sprinkler_hose
+    name: 散水ホース
+    inlets:
+      - { standard: hose_quick, gender: female, nominalSize: std }
+      - { standard: hose_barb, gender: female, nominalSize: "15" }
+    note: ホース先端にコネクターが付いている場合と、ホースだけの場合。

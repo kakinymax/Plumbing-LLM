@@ -22,7 +22,11 @@ TypeScript / Vitest / Zod / Cloudflare Workers（Web 画面とリモート MCP �
 - `npm run test:all`：両方
 - `npm run typecheck`：型検査
 
-データ検証・`npx wrangler deploy` は、作ったらここに追記する。
+- `npm run validate:data`：部品データ（`data/*.yaml`）の検証だけを走らせる。`npm test` にも含まれる
+
+`npx wrangler deploy` は、作ったらここに追記する。
+
+部品データは `data/threads.yaml`（規格とつながる組み合わせ）、`data/parts.yaml`（抽象部品）、`data/lines.yaml`（ラインの末端の受け口）。形は `src/catalog/schema.ts`、ファイルをまたいだ検査は `src/catalog/parse.ts`。
 
 合格テストはソルバーの採点を信用せず、構成の形だけで判定する（`tests/acceptance/helpers.ts`）。ソルバーの入出力は `src/schema.ts`。
 

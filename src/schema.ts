@@ -12,10 +12,14 @@ import { z } from "zod";
 export const ThreadStandard = z.enum(["W26", "G", "R", "Rc", "hose_quick", "hose_barb"]);
 export type ThreadStandard = z.infer<typeof ThreadStandard>;
 
-export const Gender = z.enum(["male", "female", "none"]);
+/** おねじ／めねじ。ホース差し込み口は male、ホースの内側は female として扱う */
+export const Gender = z.enum(["male", "female"]);
 export type Gender = z.infer<typeof Gender>;
 
-/** 接続口のねじ。nominalSize は呼び径（"1/2", "3/4", "W26" など）。 */
+/**
+ * 接続口のねじ。nominalSize は呼び径。
+ * W26 は "W26"、G/R/Rc は "3/8" "1/2" "3/4" "1"、hose_quick は "std"、hose_barb はホース内径（"15" など）。
+ */
 export const Thread = z.object({
   standard: ThreadStandard,
   gender: Gender,
@@ -48,7 +52,9 @@ export type SolveInput = z.infer<typeof SolveInput>;
 export const PartCategory = z.enum([
   "faucet_connector", // 蛇口ニップル・水栓継手
   "adapter", // 規格の変換継手（同じ呼び径でねじ規格だけ変える）
+  "coupling", // ニップル・ソケット（同じ規格・同じ呼び径で、おす／めすだけ変える）
   "reducer", // 径違い継手（径を絞る／広げる）
+  "shutoff_valve", // 止水弁・手元ストップ
   "tee", // チーズ（分岐）
   "diverter_valve", // 切替弁（どちらか一方に流す）
   "solenoid_valve", // 電磁弁（自動弁）

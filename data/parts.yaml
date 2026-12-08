@@ -1,0 +1,243 @@
+# 抽象部品。品番ではなく、ねじ規格・呼び径・耐圧で表す。
+# 各部品は入口1つ・出口1つ以上。接続口のねじは threads.yaml の規格と呼び径を使う。
+# 耐圧（pressure）は出典 URL があるときだけ書く。なければ null（耐圧未確認。採点で減点）。
+#
+# 表記：{ id, direction, thread: { standard, gender, nominalSize } }
+
+parts:
+  # ---- 蛇口継手（蛇口の W26 おねじを受ける） ----
+  - id: fc_w26_quick
+    name: 蛇口ニップル（W26 → ワンタッチ）
+    category: faucet_connector
+    ports:
+      - { id: in, direction: inlet, thread: { standard: W26, gender: female, nominalSize: W26 } }
+      - { id: out, direction: outlet, thread: { standard: hose_quick, gender: male, nominalSize: std } }
+    pressure: null
+  - id: fc_w26_g12
+    name: 水栓継手（W26 → G1/2 おねじ）
+    category: faucet_connector
+    ports:
+      - { id: in, direction: inlet, thread: { standard: W26, gender: female, nominalSize: W26 } }
+      - { id: out, direction: outlet, thread: { standard: G, gender: male, nominalSize: "1/2" } }
+    pressure: null
+  - id: fc_w26_g34
+    name: 水栓継手（W26 → G3/4 おねじ）
+    category: faucet_connector
+    ports:
+      - { id: in, direction: inlet, thread: { standard: W26, gender: female, nominalSize: W26 } }
+      - { id: out, direction: outlet, thread: { standard: G, gender: male, nominalSize: "3/4" } }
+    pressure: null
+  - id: fc_w26_barb15
+    name: 蛇口ホース口（W26 → ホース差し込み 15）
+    category: faucet_connector
+    ports:
+      - { id: in, direction: inlet, thread: { standard: W26, gender: female, nominalSize: W26 } }
+      - { id: out, direction: outlet, thread: { standard: hose_barb, gender: male, nominalSize: "15" } }
+    pressure: null
+    traits: [barb_band]
+
+  # ---- 変換継手（同じ呼び径で規格だけ変える） ----
+  - id: ad_g12_quick
+    name: ネジ付ニップル（G1/2 めねじ → ワンタッチ）
+    category: adapter
+    ports:
+      - { id: in, direction: inlet, thread: { standard: G, gender: female, nominalSize: "1/2" } }
+      - { id: out, direction: outlet, thread: { standard: hose_quick, gender: male, nominalSize: std } }
+    pressure: null
+  - id: ad_g34_quick
+    name: ネジ付ニップル（G3/4 めねじ → ワンタッチ）
+    category: adapter
+    ports:
+      - { id: in, direction: inlet, thread: { standard: G, gender: female, nominalSize: "3/4" } }
+      - { id: out, direction: outlet, thread: { standard: hose_quick, gender: male, nominalSize: std } }
+    pressure: null
+  - id: ad_quick_g12
+    name: ネジ付コネクター（ワンタッチ → G1/2 おねじ）
+    category: adapter
+    ports:
+      - { id: in, direction: inlet, thread: { standard: hose_quick, gender: female, nominalSize: std } }
+      - { id: out, direction: outlet, thread: { standard: G, gender: male, nominalSize: "1/2" } }
+    pressure: null
+  - id: ad_quick_g34
+    name: ネジ付コネクター（ワンタッチ → G3/4 おねじ）
+    category: adapter
+    ports:
+      - { id: in, direction: inlet, thread: { standard: hose_quick, gender: female, nominalSize: std } }
+      - { id: out, direction: outlet, thread: { standard: G, gender: male, nominalSize: "3/4" } }
+    pressure: null
+  - id: ad_g12_r12
+    name: 変換アダプター（G1/2 めねじ → R1/2 おねじ）
+    category: adapter
+    ports:
+      - { id: in, direction: inlet, thread: { standard: G, gender: female, nominalSize: "1/2" } }
+      - { id: out, direction: outlet, thread: { standard: R, gender: male, nominalSize: "1/2" } }
+    pressure: null
+  - id: ad_rc12_g12
+    name: 変換アダプター（Rc1/2 めねじ → G1/2 おねじ）
+    category: adapter
+    ports:
+      - { id: in, direction: inlet, thread: { standard: Rc, gender: female, nominalSize: "1/2" } }
+      - { id: out, direction: outlet, thread: { standard: G, gender: male, nominalSize: "1/2" } }
+    pressure: null
+  - id: ad_g12_barb15
+    name: ホース口（G1/2 めねじ → ホース差し込み 15）
+    category: adapter
+    ports:
+      - { id: in, direction: inlet, thread: { standard: G, gender: female, nominalSize: "1/2" } }
+      - { id: out, direction: outlet, thread: { standard: hose_barb, gender: male, nominalSize: "15" } }
+    pressure: null
+    traits: [barb_band]
+
+  # ---- ニップル・ソケット（同じ規格で、おす／めすだけ変える） ----
+  - id: cp_g12_mm
+    name: 両おねじニップル（G1/2）
+    category: coupling
+    ports:
+      - { id: in, direction: inlet, thread: { standard: G, gender: male, nominalSize: "1/2" } }
+      - { id: out, direction: outlet, thread: { standard: G, gender: male, nominalSize: "1/2" } }
+    pressure: null
+  - id: cp_g12_ff
+    name: 両めねじソケット（G1/2）
+    category: coupling
+    ports:
+      - { id: in, direction: inlet, thread: { standard: G, gender: female, nominalSize: "1/2" } }
+      - { id: out, direction: outlet, thread: { standard: G, gender: female, nominalSize: "1/2" } }
+    pressure: null
+  - id: cp_r12_mm
+    name: 六角ニップル（R1/2）
+    category: coupling
+    ports:
+      - { id: in, direction: inlet, thread: { standard: R, gender: male, nominalSize: "1/2" } }
+      - { id: out, direction: outlet, thread: { standard: R, gender: male, nominalSize: "1/2" } }
+    pressure: null
+  - id: cp_quick_ff
+    name: ホースジョイント（ワンタッチ めす ↔ めす）
+    category: coupling
+    ports:
+      - { id: in, direction: inlet, thread: { standard: hose_quick, gender: female, nominalSize: std } }
+      - { id: out, direction: outlet, thread: { standard: hose_quick, gender: female, nominalSize: std } }
+    pressure: null
+
+  # ---- 径違い継手 ----
+  - id: rd_g34_g12
+    name: 径違いアダプター（G3/4 めねじ → G1/2 おねじ）
+    category: reducer
+    ports:
+      - { id: in, direction: inlet, thread: { standard: G, gender: female, nominalSize: "3/4" } }
+      - { id: out, direction: outlet, thread: { standard: G, gender: male, nominalSize: "1/2" } }
+    pressure: null
+  - id: rd_g12_g38
+    name: 径違いアダプター（G1/2 めねじ → G3/8 おねじ）
+    category: reducer
+    ports:
+      - { id: in, direction: inlet, thread: { standard: G, gender: female, nominalSize: "1/2" } }
+      - { id: out, direction: outlet, thread: { standard: G, gender: male, nominalSize: "3/8" } }
+    pressure: null
+
+  # ---- チーズ（同時に流せる分岐） ----
+  - id: tee_quick
+    name: ワンタッチ二股分岐
+    category: tee
+    ports:
+      - { id: in, direction: inlet, thread: { standard: hose_quick, gender: female, nominalSize: std } }
+      - { id: a, direction: outlet, thread: { standard: hose_quick, gender: male, nominalSize: std } }
+      - { id: b, direction: outlet, thread: { standard: hose_quick, gender: male, nominalSize: std } }
+    pressure: null
+  - id: tee_g12
+    name: 分岐チーズ（G1/2 めねじ → G1/2 おねじ ×2）
+    category: tee
+    ports:
+      - { id: in, direction: inlet, thread: { standard: G, gender: female, nominalSize: "1/2" } }
+      - { id: a, direction: outlet, thread: { standard: G, gender: male, nominalSize: "1/2" } }
+      - { id: b, direction: outlet, thread: { standard: G, gender: male, nominalSize: "1/2" } }
+    pressure: null
+  - id: tee_g34
+    name: 分岐チーズ（G3/4 めねじ → G3/4 おねじ ×2）
+    category: tee
+    ports:
+      - { id: in, direction: inlet, thread: { standard: G, gender: female, nominalSize: "3/4" } }
+      - { id: a, direction: outlet, thread: { standard: G, gender: male, nominalSize: "3/4" } }
+      - { id: b, direction: outlet, thread: { standard: G, gender: male, nominalSize: "3/4" } }
+    pressure: null
+  - id: tee_rc12
+    name: チーズ（Rc1/2 めねじ ×3）
+    category: tee
+    ports:
+      - { id: in, direction: inlet, thread: { standard: Rc, gender: female, nominalSize: "1/2" } }
+      - { id: a, direction: outlet, thread: { standard: Rc, gender: female, nominalSize: "1/2" } }
+      - { id: b, direction: outlet, thread: { standard: Rc, gender: female, nominalSize: "1/2" } }
+    pressure: null
+
+  # ---- 切替弁（どちらか一方に流す） ----
+  - id: dv_quick
+    name: ワンタッチ切替分岐（2方向）
+    category: diverter_valve
+    ports:
+      - { id: in, direction: inlet, thread: { standard: hose_quick, gender: female, nominalSize: std } }
+      - { id: a, direction: outlet, thread: { standard: hose_quick, gender: male, nominalSize: std } }
+      - { id: b, direction: outlet, thread: { standard: hose_quick, gender: male, nominalSize: std } }
+    pressure: null
+    traits: [manual_valve, rotating]
+  - id: dv_g12
+    name: 切替バルブ（G1/2 めねじ → G1/2 おねじ ×2）
+    category: diverter_valve
+    ports:
+      - { id: in, direction: inlet, thread: { standard: G, gender: female, nominalSize: "1/2" } }
+      - { id: a, direction: outlet, thread: { standard: G, gender: male, nominalSize: "1/2" } }
+      - { id: b, direction: outlet, thread: { standard: G, gender: male, nominalSize: "1/2" } }
+    pressure: null
+    traits: [manual_valve, rotating]
+  - id: dv_g34
+    name: 切替バルブ（G3/4 めねじ → G3/4 おねじ ×2）
+    category: diverter_valve
+    ports:
+      - { id: in, direction: inlet, thread: { standard: G, gender: female, nominalSize: "3/4" } }
+      - { id: a, direction: outlet, thread: { standard: G, gender: male, nominalSize: "3/4" } }
+      - { id: b, direction: outlet, thread: { standard: G, gender: male, nominalSize: "3/4" } }
+    pressure: null
+    traits: [manual_valve, rotating]
+
+  # ---- 止水弁 ----
+  - id: sv_quick
+    name: ワンタッチ手元ストップ
+    category: shutoff_valve
+    ports:
+      - { id: in, direction: inlet, thread: { standard: hose_quick, gender: female, nominalSize: std } }
+      - { id: out, direction: outlet, thread: { standard: hose_quick, gender: male, nominalSize: std } }
+    pressure: null
+    traits: [manual_valve, rotating]
+  - id: sv_rc12
+    name: ボールバルブ（Rc1/2 めねじ ×2）
+    category: shutoff_valve
+    ports:
+      - { id: in, direction: inlet, thread: { standard: Rc, gender: female, nominalSize: "1/2" } }
+      - { id: out, direction: outlet, thread: { standard: Rc, gender: female, nominalSize: "1/2" } }
+    pressure: null
+    traits: [manual_valve, rotating]
+
+  # ---- 電磁弁（カタログ用。手持ちの自動弁がある前提では使わない） ----
+  - id: sol_g34
+    name: 散水用電磁弁（G3/4 めねじ → G3/4 おねじ）
+    category: solenoid_valve
+    ports:
+      - { id: in, direction: inlet, thread: { standard: G, gender: female, nominalSize: "3/4" } }
+      - { id: out, direction: outlet, thread: { standard: G, gender: male, nominalSize: "3/4" } }
+    pressure: null
+
+  # ---- ホース接続 ----
+  - id: hc_quick_barb15
+    name: ホースコネクター（ワンタッチ → ホース差し込み 15）
+    category: hose_connector
+    ports:
+      - { id: in, direction: inlet, thread: { standard: hose_quick, gender: female, nominalSize: std } }
+      - { id: out, direction: outlet, thread: { standard: hose_barb, gender: male, nominalSize: "15" } }
+    pressure: null
+    traits: [barb_band]
+  - id: hc_quick_swivel
+    name: 回転式ホースジョイント（ワンタッチ）
+    category: hose_connector
+    ports:
+      - { id: in, direction: inlet, thread: { standard: hose_quick, gender: female, nominalSize: std } }
+      - { id: out, direction: outlet, thread: { standard: hose_quick, gender: male, nominalSize: std } }
+    pressure: null
+    traits: [rotating]

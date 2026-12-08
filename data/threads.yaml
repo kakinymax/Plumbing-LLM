@@ -1,0 +1,46 @@
+# ねじ規格と、つながる組み合わせの表。
+# 組み合わせは「おねじ側の規格」と「めねじ側の規格」の組で、呼び径は同じであることが前提。
+# ここに載っていない組み合わせは、つながらないものとして扱う。
+
+standards:
+  - id: W26
+    name: 横水栓の吐水口ねじ（W26 山20）
+    sizes: ["W26"]
+    note: 屋外の横水栓の先端に切ってあるねじ。蛇口側がおねじ。
+  - id: G
+    name: 管用平行ねじ
+    sizes: ["3/8", "1/2", "3/4", "1"]
+    note: パッキンで止水する。散水用品の多くはこれ。
+  - id: R
+    name: 管用テーパおねじ
+    sizes: ["3/8", "1/2", "3/4", "1"]
+    note: シールテープを巻いて Rc にねじ込む。
+  - id: Rc
+    name: 管用テーパめねじ
+    sizes: ["3/8", "1/2", "3/4", "1"]
+  - id: hose_quick
+    name: 散水用ワンタッチ接続
+    sizes: ["std"]
+    note: ニップル（おす）をコネクター（めす）に差し込む。O リングで止水する。
+  - id: hose_barb
+    name: ホースの差し込み
+    sizes: ["15"]
+    note: ホース口（おす）をホースの内側（めす扱い）に差し込み、バンドで留める。数字はホース内径 mm。
+
+rules:
+  - male: W26
+    female: W26
+    seal: gasket
+  - male: G
+    female: G
+    seal: gasket
+  - male: R
+    female: Rc
+    seal: tape
+  - male: hose_quick
+    female: hose_quick
+    seal: oring
+  - male: hose_barb
+    female: hose_barb
+    seal: band
+    note: 常に水圧がかかる区間では弱点になる。

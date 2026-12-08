@@ -1,0 +1,70 @@
+// データ検証：data/*.yaml が形と整合性の検査を通るか（`npm run validate:data` でもこれだけ走る）
+
+import { describe, expect, it } from "vitest";
+import { canConnect } from "../../src/catalog/compat.js";
+import { loadCatalog } from "../../src/catalog/node.js";
+import { CatalogError, checkCatalog } from "../../src/catalog/parse.js";
+import type { Catalog } from "../../src/catalog/schema.js";
+
+describe("data/*.yaml", () => {
+  it("検査を通る", () => {
+    try {
+      loadCatalog();
+    } catch (e) {
+      if (e instanceof CatalogError) expect.fail(e.message);
+      throw e;
+    }
+  });
+
+  it("抽象部品が30点ほどある", () => {
+    expect(loadCatalog().parts.length).toBeGreaterThanOrEqual(25);
+  });
+
+  it("耐圧の値にはすべて出典が付いている", () => {
+    for (const p of loadCatalog().parts) {
+      if (p.pressure) expect(p.pressure.source).toMatch(/^https:\/\//);
+    }
+  });
+});
+
+describe("canConnect", () => {
+  const rules = loadCatalog().threads.rules;
+  it("G1/2 おねじ → G1/2 めねじはつながる", () => {
+    expect(canConnect({ standard: "G", gender: "male", nominalSize: "1/2" }, { standard: "G", gender: "female", nominalSize: "1/2" }, rules)).toBe(true);
+  });
+  it("R おねじ → Rc めねじはつながる", () => {
+    expect(canConnect({ standard: "R", gender: "male", nominalSize: "1/2" }, { standard: "Rc", gender: "female", nominalSize: "1/2" }, rules)).toBe(true);
+  });
+  it("G おねじ → Rc めねじはつながらない", () => {
+    expect(canConnect({ standard: "G", gender: "male", nominalSize: "1/2" }, { standard: "Rc", gender: "female", nominalSize: "1/2" }, rules)).toBe(false);
+  });
+  it("呼び径が違えばつながらない", () => {
+    expect(canConnect({ standard: "G", gender: "male", nominalSize: "3/4" }, { standard: "G", gender: "female", nominalSize: "1/2" }, rules)).toBe(false);
+  });
+  it("おす同士はつながらない", () => {
+    expect(canConnect({ standard: "G", gender: "male", nominalSize: "1/2" }, { standard: "G", gender: "male", nominalSize: "1/2" }, rules)).toBe(false);
+  });
+});
+
+describe("checkCatalog が壊れたデータを見つける", () => {
+  const base = (): Catalog => structuredClone(loadCatalog());
+
+  it("ID の重複", () => {
+    const c = base();
+    c.parts.push(c.parts[0]!);
+    expect(checkCatalog(c).join("\n")).toMatch(/重複/);
+  });
+
+  it("規格にない呼び径", () => {
+    const c = base();
+    c.parts[0]!.ports[1]!.thread = { standard: "G", gender: "male", nominalSize: "5/8" };
+    expect(checkCatalog(c).join("\n")).toMatch(/呼び径 5\/8/);
+  });
+
+  it("分類と接続口の食い違い（変換継手なのに規格が同じ）", () => {
+    const c = base();
+    const ad = c.parts.find((p) => p.category === "adapter")!;
+    ad.ports[1]!.thread = { ...ad.ports[0]!.thread, gender: "male" };
+    expect(checkCatalog(c).join("\n")).toMatch(/変換継手/);
+  });
+});
