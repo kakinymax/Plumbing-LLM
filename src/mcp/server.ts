@@ -4,7 +4,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import type { Catalog, CatalogPart } from "../catalog/schema.js";
-import { lint } from "../lint.js";
+import { InvalidConfigError, lint } from "../lint.js";
 import { Connection, type Part, type Proposal, SolveInput } from "../schema.js";
 import { solve, UnsupportedInputError } from "../solver.js";
 
@@ -113,8 +113,8 @@ export function createServer(catalog: Catalog): McpServer {
         "利用者が考えた構成（部品と接続）の無駄・弱点を指摘し、点数を付ける。部品は explain_part で確かめられる抽象部品 ID（partRef）で指定する。蛇口は part: \"faucet\", port: \"outlet\"、ラインの末端は part: \"line:<番号>\", port: \"inlet\"。",
       inputSchema: {
         ...SolveInput.shape,
-        parts: z.array(z.object({ id: z.string().min(1), partRef: z.string().min(1) })).min(1),
-        connections: z.array(Connection).min(1),
+        parts: z.array(z.object({ id: z.string().min(1).max(40), partRef: z.string().min(1).max(60) })).min(1).max(30),
+        connections: z.array(Connection).min(1).max(40),
       },
       annotations: { readOnlyHint: true },
     },
@@ -130,7 +130,8 @@ export function createServer(catalog: Catalog): McpServer {
         const r = lint({ parts: full, connections }, { faucet, lines, simultaneous }, catalog);
         return json({ score: r.score, findings: r.findings, disclaimer: DISCLAIMER });
       } catch (e) {
-        return fail(e instanceof Error ? e.message : String(e));
+        if (e instanceof InvalidConfigError) return fail(e.message);
+        throw e;
       }
     },
   );

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { loadCatalog } from "../../src/catalog/node.js";
-import { lint } from "../../src/lint.js";
+import { InvalidConfigError, lint } from "../../src/lint.js";
 import type { Proposal, SolveInput } from "../../src/schema.js";
-import { solve, UnsupportedInputError } from "../../src/solver.js";
+import { solve, solveUncached, UnsupportedInputError } from "../../src/solver.js";
 
 const catalog = loadCatalog();
 const faucet = { standard: "W26", gender: "male", nominalSize: "W26" } as const;
@@ -50,10 +50,10 @@ describe("solve", () => {
   });
 
   it("2本のラインでも Workers 無料枠（CPU 10ms）に収まる", () => {
-    for (let i = 0; i < 5; i++) solve(two(false), catalog); // 温める
+    for (let i = 0; i < 5; i++) solveUncached(two(false), catalog); // 温める
     const times = Array.from({ length: 9 }, () => {
       const t = performance.now();
-      solve(two(false), catalog);
+      solveUncached(two(false), catalog);
       return performance.now() - t;
     }).sort((a, b) => a - b);
     expect(times[4]).toBeLessThan(10);
@@ -104,5 +104,75 @@ describe("lint", () => {
   it("耐圧未確認の部品は減点する", () => {
     const r = lint(chain("fc_w26_quick"), hoseOnly, catalog);
     expect(r.findings.map((f) => f.code)).toContain("pressure_unverified");
+  });
+
+  it("ねじが合わない構成は検査を断る（G1/2 おねじを散水ホースに直結）", () => {
+    expect(() => lint(chain("fc_w26_g12"), hoseOnly, catalog)).toThrow(InvalidConfigError);
+  });
+
+  it("ラインに届かない構成は検査を断る", () => {
+    const c = chain("fc_w26_quick");
+    c.connections.pop();
+    expect(() => lint(c, hoseOnly, catalog)).toThrow(/何にもつながっていません/);
+  });
+
+  it("存在しない接続口や、同じ接続口への2本目は検査を断る", () => {
+    const bad = chain("fc_w26_quick");
+    bad.connections[0]!.to.port = "nope";
+    expect(() => lint(bad, hoseOnly, catalog)).toThrow(/入口ではありません/);
+    const dup = chain("fc_w26_quick");
+    dup.connections.push({ ...dup.connections[1]! });
+    expect(() => lint(dup, hoseOnly, catalog)).toThrow(/1本まで/);
+  });
+
+  it("置き換え先として弁や電磁弁を勧めない", () => {
+    const av: SolveInput = { faucet, lines: [{ kind: "auto_valve" }], simultaneous: false };
+    const r = lint(chain("fc_w26_g34", "ad_g34_quick", "ad_quick_g34"), av, catalog);
+    const msgs = r.findings.filter((f) => f.code === "replaceable_sequence").map((f) => f.message).join("\n");
+    expect(msgs).not.toMatch(/電磁弁|ストップ|切替/);
+  });
+
+  it("重なった置き換え指摘は1件にまとめる", () => {
+    const r = lint(chain("fc_w26_g34", "ad_g34_quick", "ad_quick_g34", "ad_g34_quick"), hoseOnly, catalog);
+    expect(r.findings.filter((f) => f.code === "replaceable_sequence")).toHaveLength(1);
+    expect(r.score).toBeGreaterThan(0);
+  });
+
+  it("自動弁があってチーズで分けたら、ホース側の枝も常に水圧がかかる区間として見る", () => {
+    const top = solve(two(true), catalog).proposals[0]!;
+    const tee = top.parts.find((x) => x.category === "tee")!;
+    // ホース側（line:1）につながる出口に、差し込み＋バンドのホースコネクターを挟む
+    const conn = top.connections.find((c) => c.to.part === "line:1")!;
+    const hc = catalog.parts.find((x) => x.id === "hc_quick_barb15")!;
+    const parts = [...top.parts, { id: "hc", partRef: hc.id, category: hc.category, ports: hc.ports }];
+    const connections = top.connections
+      .filter((c) => c !== conn)
+      .concat([
+        { from: conn.from, to: { part: "hc", port: "in" } },
+        { from: { part: "hc", port: "out" }, to: { part: "line:1", port: "inlet" } },
+      ]);
+    expect(tee).toBeDefined();
+    const r = lint({ parts, connections }, two(true), catalog);
+    expect(r.findings.map((f) => f.code)).toContain("barb_band_under_pressure");
+  });
+});
+
+describe("solve のいろいろな入力", () => {
+  it("自動弁だけなら、ねじ式よりワンタッチの蛇口ニップルを先に出す", () => {
+    const av: SolveInput = { faucet, lines: [{ kind: "auto_valve" }], simultaneous: false };
+    expect(refs(solve(av, catalog).proposals[0]!)).toEqual(["fc_w26_quick"]);
+  });
+
+  it("同じ種類のラインを2本でも解ける", () => {
+    for (const simultaneous of [true, false]) {
+      const input: SolveInput = { faucet, lines: [{ kind: "sprinkler_hose" }, { kind: "sprinkler_hose" }], simultaneous };
+      expect(solve(input, catalog).proposals.length).toBeGreaterThan(0);
+    }
+  });
+
+  it("出した構成はすべて、構造の検査を通る", () => {
+    for (const input of [two(false), two(true), hoseOnly]) {
+      for (const p of solve(input, catalog).proposals) expect(() => lint(p, input, catalog)).not.toThrow();
+    }
   });
 });

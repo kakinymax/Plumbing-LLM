@@ -112,8 +112,26 @@ class Builder {
   }
 }
 
+/**
+ * 計算結果を覚えておく。入力の組み合わせは十数通りしかないので、同じ Worker で2回目からは計算しない。
+ * （Workers のメモリ内だけ。KV など課金されうる保存先は使わない）
+ */
+const memo = new WeakMap<Catalog, Map<string, SolveResult>>();
+
 export function solve(rawInput: SolveInput, catalog: Catalog): SolveResult {
   const input = SolveInput.parse(rawInput);
+  const key = JSON.stringify(input);
+  let cache = memo.get(catalog);
+  if (!cache) memo.set(catalog, (cache = new Map()));
+  const hit = cache.get(key);
+  if (hit) return structuredClone(hit);
+  const result = solveUncached(input, catalog);
+  if (cache.size < 200) cache.set(key, result);
+  return structuredClone(result);
+}
+
+/** 覚えた結果を使わずに計算する（計算時間のテスト用） */
+export function solveUncached(input: SolveInput, catalog: Catalog): SolveResult {
   if (input.lines.length > 2) throw new UnsupportedInputError("ラインは2本までに対応しています");
 
   const rules = catalog.threads.rules;
@@ -171,9 +189,15 @@ export function solve(rawInput: SolveInput, catalog: Catalog): SolveResult {
     const r = lint(c, input, catalog);
     return { ...c, findings: r.findings, score: r.score };
   });
-  // 点数の高い順。同点なら部品の少ない順、さらに部品 ID の並びで決める（結果を毎回同じにする）
-  const key = (p: Proposal) => p.parts.map((x) => x.partRef).join(",");
-  scored.sort((a, b) => b.score - a.score || a.parts.length - b.parts.length || key(a).localeCompare(key(b)));
+  // 点数の高い順。同点なら部品の少ない順、ねじ込みの少ない順（ワンタッチは工具もテープも要らない）、
+  // 最後に部品 ID の並び（コード順）で決める（結果を毎回同じにする）
+  const sig = (p: Proposal) => p.parts.map((x) => x.partRef).join(",");
+  const threaded = (p: Proposal) =>
+    p.parts.filter((x) => x.ports.some((pt) => ["G", "R", "Rc"].includes(pt.thread.standard))).length;
+  const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+  scored.sort(
+    (a, b) => b.score - a.score || a.parts.length - b.parts.length || threaded(a) - threaded(b) || cmp(sig(a), sig(b)),
+  );
 
   // 同じ部品の組み合わせ（つなぐ向きだけ違う）は1つにまとめる
   const seen = new Set<string>();

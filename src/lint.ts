@@ -129,6 +129,8 @@ function findReplaceable(path: Step[], catalog: Catalog): { steps: Step[]; with:
       const inT = portThread(first.part, first.inPort);
       const outT = portThread(last.part, last.outPort);
       const single = catalog.parts.find((c) => {
+        // 弁（電磁弁を含む）や、弱点のある部品は置き換え先として勧めない
+        if (c.category.endsWith("_valve") || c.traits.includes("rotating") || c.traits.includes("barb_band")) return false;
         const ci = c.ports.filter((x) => x.direction === "inlet");
         const co = c.ports.filter((x) => x.direction === "outlet");
         return co.length === 1 && sameThread(ci[0]?.thread, inT) && sameThread(co[0]?.thread, outT);
@@ -168,11 +170,94 @@ function findRemovable(
   return removable;
 }
 
+/** 構成がそもそも成り立っていない（つながらない・届かない）とき */
+export class InvalidConfigError extends Error {
+  constructor(readonly problems: string[]) {
+    super(`この構成はつながりません:\n- ${problems.join("\n- ")}`);
+  }
+}
+
+/**
+ * 構成が物理的に成り立つかを確かめ、問題の一覧を返す。
+ * - 部品 ID が重複せず、蛇口・ラインの名前と衝突しない
+ * - 接続口が実在し、どの入口・出口もちょうど1回ずつ使われている
+ * - 接続ごとにねじが合う
+ * - 蛇口から全ラインに届き、蛇口につながっていない部品がない
+ */
+export function checkStructure(
+  p: Pick<Proposal, "parts" | "connections">,
+  input: Pick<SolveInput, "faucet" | "lines">,
+  catalog: Catalog,
+): string[] {
+  const problems: string[] = [];
+  const byId = new Map<string, Part>();
+  for (const part of p.parts) {
+    if (part.id === FAUCET_PART || part.id.startsWith("line:")) problems.push(`部品 ID「${part.id}」は使えません`);
+    else if (byId.has(part.id)) problems.push(`部品 ID「${part.id}」が重複しています`);
+    else byId.set(part.id, part);
+  }
+  const lineInlets = (part: string): Thread[] | undefined => {
+    const m = /^line:(\d+)$/.exec(part);
+    if (!m) return undefined;
+    const kind = input.lines[Number(m[1])]?.kind;
+    return kind ? catalog.lines.find((l) => l.kind === kind)?.inlets : undefined;
+  };
+  const outThread = (e: { part: string; port: string }): Thread | undefined => {
+    if (e.part === FAUCET_PART) return e.port === "outlet" ? input.faucet : undefined;
+    const port = byId.get(e.part)?.ports.find((x) => x.id === e.port);
+    return port?.direction === "outlet" ? port.thread : undefined;
+  };
+  const inThreads = (e: { part: string; port: string }): Thread[] | undefined => {
+    const li = lineInlets(e.part);
+    if (li) return e.port === "inlet" ? li : undefined;
+    const port = byId.get(e.part)?.ports.find((x) => x.id === e.port);
+    return port?.direction === "inlet" ? [port.thread] : undefined;
+  };
+
+  const used = new Map<string, number>();
+  const use = (key: string) => used.set(key, (used.get(key) ?? 0) + 1);
+  for (const c of p.connections) {
+    const from = `${c.from.part}.${c.from.port}`;
+    const to = `${c.to.part}.${c.to.port}`;
+    const o = outThread(c.from);
+    const i = inThreads(c.to);
+    if (!o) problems.push(`${from} は出口ではありません`);
+    if (!i) problems.push(`${to} は入口ではありません`);
+    if (o && i && !i.some((t) => canConnect(o, t, catalog.threads.rules))) problems.push(`${from} と ${to} はねじが合いません`);
+    use(`out:${from}`);
+    use(`in:${to}`);
+  }
+  for (const [key, n] of used) if (n > 1) problems.push(`${key.slice(key.indexOf(":") + 1)} に${n}本つながっています（1本まで）`);
+
+  const expected = [`out:${FAUCET_PART}.outlet`, ...input.lines.map((_, i) => `in:line:${i}.inlet`)];
+  for (const part of byId.values()) for (const port of part.ports) expected.push(`${port.direction === "inlet" ? "in" : "out"}:${part.id}.${port.id}`);
+  for (const key of expected) if (!used.has(key)) problems.push(`${key.slice(key.indexOf(":") + 1)} が何にもつながっていません`);
+
+  // 蛇口から届くか（上の検査で入口は1本ずつなので、たどれば木になる）
+  if (problems.length === 0) {
+    const reached = new Set<string>();
+    const stack = [FAUCET_PART];
+    while (stack.length) {
+      const n = stack.pop()!;
+      if (reached.has(n)) continue;
+      reached.add(n);
+      for (const c of p.connections) if (c.from.part === n) stack.push(c.to.part);
+    }
+    for (const id of byId.keys()) if (!reached.has(id)) problems.push(`部品「${id}」に蛇口から水が届きません`);
+    input.lines.forEach((_, i) => {
+      if (!reached.has(`line:${i}`)) problems.push(`ライン${i + 1}に蛇口から水が届きません`);
+    });
+  }
+  return problems;
+}
+
 export function lint(
   p: Pick<Proposal, "parts" | "connections">,
   input: Pick<SolveInput, "faucet" | "lines" | "simultaneous">,
   catalog: Catalog,
 ): LintResult {
+  const problems = checkStructure(p, input, catalog);
+  if (problems.length > 0) throw new InvalidConfigError(problems);
   const findings: LintFinding[] = [];
   const add = (code: string, penalty: number, message: string, partIds: string[]) =>
     findings.push({ code, penalty, message, partIds });
@@ -213,22 +298,28 @@ export function lint(
     }
   }
 
-  // 既製品1点で置き換えられる並び
-  const seenSeg = new Set<string>();
-  for (const path of paths.values()) {
-    for (const r of findReplaceable(path, catalog)) {
-      const key = r.steps.map((s) => s.part.id).join(">");
-      if (seenSeg.has(key)) continue;
-      seenSeg.add(key);
-      add("replaceable_sequence", PENALTY.replaceableSequence, `${r.steps.length}点の並びは「${r.with.name}」1点で置き換えられます`, r.steps.map((s) => s.part.id));
-    }
+  // 既製品1点で置き換えられる並び。重なる区間は、いちばん長いものだけを1件として数える
+  const segments = [...paths.values()].flatMap((path) => findReplaceable(path, catalog));
+  segments.sort((a, b) => b.steps.length - a.steps.length);
+  const covered = new Set<string>();
+  for (const r of segments) {
+    const ids = r.steps.map((s) => s.part.id);
+    if (ids.some((id) => covered.has(id))) continue;
+    ids.forEach((id) => covered.add(id));
+    add("replaceable_sequence", PENALTY.replaceableSequence, `${r.steps.length}点の並びは「${r.with.name}」1点で置き換えられます`, ids);
   }
 
-  // 常に水圧がかかる区間の弱点：自動弁ラインへの経路上
+  // 常に水圧がかかる区間の弱点。自動弁を使う間は蛇口を開けたままにするので、
+  // 自動弁ラインへの経路と、チーズで分けた場合はそこから先のすべての枝に常に水圧がかかる
   const pressurized = new Set<string>();
-  input.lines.forEach((l, i) => {
-    if (l.kind === "auto_valve") for (const s of paths.get(i) ?? []) pressurized.add(s.part.id);
-  });
+  const hasAutoValve = input.lines.some((l) => l.kind === "auto_valve");
+  if (hasAutoValve && p.parts.some((x) => x.category === "tee")) {
+    p.parts.forEach((x) => pressurized.add(x.id));
+  } else {
+    input.lines.forEach((l, i) => {
+      if (l.kind === "auto_valve") for (const s of paths.get(i) ?? []) pressurized.add(s.part.id);
+    });
+  }
   for (const part of p.parts) {
     const c = ref.get(part.partRef);
     if (!c) continue;

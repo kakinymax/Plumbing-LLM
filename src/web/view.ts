@@ -80,7 +80,7 @@ function treeHtml(n: TreeNode, ctx: Ctx): string {
 export function diagramHtml(p: Proposal, catalog: Catalog, input: SolveInput): string {
   const flagged = new Set(p.findings.filter((f) => f.code !== "pressure_unverified").flatMap((f) => f.partIds));
   const ctx: Ctx = { parts: new Map(p.parts.map((x) => [x.id, x])), catalog, input, flagged };
-  return `<div class="diagram" role="img" aria-label="部品のつながり">${treeHtml(toTree(p), ctx)}</div>`;
+  return `<div class="diagram" role="group" aria-label="部品のつながり（上が蛇口、下がつなぐ先）">${treeHtml(toTree(p), ctx)}</div>`;
 }
 
 // ---- 採点表 ----------------------------------------------------------------
@@ -135,10 +135,14 @@ export function resultHtml(proposals: Proposal[], catalog: Catalog, input: Solve
       }${diagramHtml(p, catalog, input)}${scoreTableHtml(p)}</details></li>`;
     })
     .join("");
+  const diverter = best.parts.some((x) => x.category === "diverter_valve")
+    ? `<p class="note">切替弁は、どちらか一方にだけ水を流します。自動弁で水やりする間は、切替弁を自動弁の側にしておいてください。</p>`
+    : "";
   return `
     <section class="card best" aria-labelledby="best-title">
       <h2 id="best-title">おすすめの構成 <span class="badge">${best.score}点</span></h2>
-      <h3>用意する部品</h3>${list(best)}
+      <p class="hint">点数は案どうしを比べるためのものです。部品が1点でも減点されるので、満点にはなりません。</p>
+      <h3>用意する部品</h3>${list(best)}${diverter}
       <h3>つなぎ方</h3>${diagramHtml(best, catalog, input)}
       <h3>採点</h3>${scoreTableHtml(best)}
     </section>

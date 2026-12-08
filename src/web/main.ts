@@ -14,6 +14,7 @@ const FAUCET: SolveInput["faucet"] = { standard: "W26", gender: "male", nominalS
 const form = document.querySelector<HTMLFormElement>("#conditions")!;
 const result = document.querySelector<HTMLElement>("#result")!;
 const simField = document.querySelector<HTMLFieldSetElement>("#simultaneous")!;
+const status = document.querySelector<HTMLElement>("#status")!;
 
 function readInput(): SolveInput | string {
   const data = new FormData(form);
@@ -33,10 +34,13 @@ function update() {
   simField.classList.toggle("muted", !two);
   if (typeof input === "string") {
     result.innerHTML = `<p class="empty">${esc(input)}</p>`;
+    status.textContent = input;
     return;
   }
   try {
-    result.innerHTML = resultHtml(solve(input, catalog).proposals, catalog, input);
+    const { proposals } = solve(input, catalog);
+    result.innerHTML = resultHtml(proposals, catalog, input);
+    status.textContent = proposals[0] ? `おすすめの構成を更新しました（${proposals[0].score}点）` : "";
   } catch (e) {
     result.innerHTML = `<p class="empty">${esc(e instanceof Error ? e.message : String(e))}</p>`;
   }
