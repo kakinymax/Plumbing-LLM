@@ -11,6 +11,7 @@ const two = (simultaneous: boolean): SolveInput => ({
   lines: [{ kind: "auto_valve" }, { kind: "sprinkler_hose" }],
   simultaneous,
 });
+const rc14 = { standard: "Rc", gender: "female", nominalSize: "1/4" } as const;
 const hoseOnly: SolveInput = { faucet, lines: [{ kind: "sprinkler_hose" }], simultaneous: false };
 
 const refs = (p: Proposal) => p.parts.map((x) => x.partRef);
@@ -50,13 +51,62 @@ describe("solve", () => {
   });
 
   it("2本のラインでも Workers 無料枠（CPU 10ms）に収まる", () => {
-    for (let i = 0; i < 5; i++) solveUncached(two(false), catalog); // 温める
-    const times = Array.from({ length: 9 }, () => {
-      const t = performance.now();
-      solveUncached(two(false), catalog);
-      return performance.now() - t;
-    }).sort((a, b) => a - b);
-    expect(times[4]).toBeLessThan(10);
+    const g12 = { standard: "G", gender: "male", nominalSize: "1/2" } as const;
+    const inputs: SolveInput[] = [
+      two(false),
+      // 長い並びまで探す場合（工業用の Rc1/4 の弁）
+      { faucet: g12, lines: [{ kind: "auto_valve", inlet: rc14 }, { kind: "sprinkler_hose" }], simultaneous: false },
+    ];
+    for (const input of inputs) {
+      for (let i = 0; i < 5; i++) solveUncached(input, catalog); // 温める
+      const times = Array.from({ length: 9 }, () => {
+        const t = performance.now();
+        solveUncached(input, catalog);
+        return performance.now() - t;
+      }).sort((a, b) => a - b);
+      expect(times[4]).toBeLessThan(10);
+    }
+  });
+});
+
+describe("自動弁の入口を指定する", () => {
+  const g12 = { standard: "G", gender: "male", nominalSize: "1/2" } as const;
+  /** 最後の部品の出口が、自動弁の入口（Rc1/4 めねじ）に合う R1/4 おねじか */
+  const endsWithR14 = (p: Proposal) => {
+    const into = p.connections.find((c) => c.to.part === "line:0")!;
+    const port = p.parts.find((x) => x.id === into.from.part)!.ports.find((x) => x.id === into.from.port)!;
+    return port.thread;
+  };
+
+  it("Rc1/4 めねじの入口までつなぐ（蛇口の形 3 種類とも）", () => {
+    for (const f of [faucet, g12, { standard: "G", gender: "male", nominalSize: "3/4" } as const]) {
+      const input: SolveInput = { faucet: f, lines: [{ kind: "auto_valve", inlet: rc14 }], simultaneous: false };
+      const best = solve(input, catalog).proposals[0]!;
+      expect(endsWithR14(best)).toEqual({ standard: "R", gender: "male", nominalSize: "1/4" });
+    }
+  });
+
+  it("Rc1/4 の自動弁と散水ホースの2本でも構成が出る", () => {
+    for (const simultaneous of [false, true]) {
+      const input: SolveInput = { faucet: g12, lines: [{ kind: "auto_valve", inlet: rc14 }, { kind: "sprinkler_hose" }], simultaneous };
+      expect(solve(input, catalog).proposals.length).toBeGreaterThan(0);
+    }
+  });
+
+  it("指定しなければ散水用のタイマー弁として計算する（今までと同じ）", () => {
+    const withInlet: SolveInput = { faucet, lines: [{ kind: "auto_valve", inlet: rc14 }], simultaneous: false };
+    const without: SolveInput = { faucet, lines: [{ kind: "auto_valve" }], simultaneous: false };
+    expect(refs(solve(without, catalog).proposals[0]!)).toEqual(["fc_w26_quick"]);
+    expect(refs(solve(withInlet, catalog).proposals[0]!)).not.toEqual(["fc_w26_quick"]);
+  });
+
+  it("部品データにないねじは断る", () => {
+    const input: SolveInput = {
+      faucet,
+      lines: [{ kind: "auto_valve", inlet: { standard: "Rc", gender: "female", nominalSize: "5/8" } }],
+      simultaneous: false,
+    };
+    expect(() => solve(input, catalog)).toThrow(/部品データにありません/);
   });
 });
 
@@ -103,6 +153,28 @@ describe("lint", () => {
   it("弁を含む並びは置き換えの対象にしない", () => {
     const r = lint(chain("fc_w26_quick", "sv_quick"), hoseOnly, catalog);
     expect(r.findings.map((f) => f.code)).not.toContain("replaceable_sequence");
+  });
+
+  it("ワンタッチを挟んで径を絞っても、分岐より上流の絞りと数える（G3/4 → ワンタッチ → G1/2）", () => {
+    const g34 = { standard: "G", gender: "male", nominalSize: "3/4" } as const;
+    const ids = ["ad_g34_quick", "ad_quick_g12", "dv_g12", "ad_g12_quick", "ad_g12_quick"];
+    const parts = ids.map((id, i) => {
+      const c = catalog.parts.find((x) => x.id === id)!;
+      return { id: `p${i}`, partRef: id, category: c.category, ports: c.ports };
+    });
+    const e = (part: string, port: string) => ({ part, port });
+    const connections = [
+      { from: e("faucet", "outlet"), to: e("p0", "in") },
+      { from: e("p0", "out"), to: e("p1", "in") },
+      { from: e("p1", "out"), to: e("p2", "in") },
+      { from: e("p2", "a"), to: e("p3", "in") },
+      { from: e("p2", "b"), to: e("p4", "in") },
+      { from: e("p3", "out"), to: e("line:0", "inlet") },
+      { from: e("p4", "out"), to: e("line:1", "inlet") },
+    ];
+    const input: SolveInput = { faucet: g34, lines: [{ kind: "auto_valve" }, { kind: "sprinkler_hose" }], simultaneous: false };
+    const r = lint({ parts, connections }, input, catalog);
+    expect(r.findings.map((f) => f.code)).toContain("restriction_before_branch");
   });
 
   it("同時に使わないのにチーズで分岐すると指摘する", () => {

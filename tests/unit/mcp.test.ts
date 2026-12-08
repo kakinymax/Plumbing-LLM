@@ -30,7 +30,7 @@ describe("MCP サーバー", () => {
 
   it("list_requirements は聞くことを返す", async () => {
     const r = (await call("list_requirements")).json();
-    expect(r.questions.map((q: { field: string }) => q.field)).toEqual(["faucet", "lines", "simultaneous"]);
+    expect(r.questions.map((q: { field: string }) => q.field)).toEqual(["faucet", "lines", "lines[].inlet", "simultaneous"]);
   });
 
   it("solve は元の相談（同時に使わない）に切替弁の構成を返す", async () => {

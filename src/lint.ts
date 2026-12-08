@@ -73,15 +73,26 @@ const portThread = (part: Part, portId: string): Thread | undefined =>
 
 const isBranch = (part: Part) => part.category === "tee" || part.category === "diverter_valve";
 
-const SIZE_ORDER = ["3/8", "1/2", "3/4", "1"];
-/** 入口より出口の呼び径が小さい（G / R / Rc の呼び径どうしで比べられるときだけ） */
-function narrows(step: Step): boolean {
-  const i = portThread(step.part, step.inPort)?.nominalSize;
-  const o = portThread(step.part, step.outPort)?.nominalSize;
-  if (i === undefined || o === undefined) return false;
-  const a = SIZE_ORDER.indexOf(i);
-  const b = SIZE_ORDER.indexOf(o);
-  return a >= 0 && b >= 0 && b < a;
+const SIZE_ORDER = ["1/8", "1/4", "3/8", "1/2", "3/4", "1"];
+
+/**
+ * 経路の中で、径を絞っている部品の ID。G / R / Rc の呼び径を経路に沿って追い、
+ * 直前の呼び径より小さくなった部品を数える。間に挟まる呼び径のない規格（ワンタッチなど）は飛ばして比べる
+ * （G3/4 → ワンタッチ → G1/2 も絞りと数える）。
+ */
+function narrowingSteps(path: Step[]): Set<string> {
+  const out = new Set<string>();
+  let last: number | undefined;
+  for (const s of path) {
+    for (const portId of [s.inPort, s.outPort]) {
+      const size = portThread(s.part, portId)?.nominalSize;
+      const idx = size === undefined ? -1 : SIZE_ORDER.indexOf(size);
+      if (idx < 0) continue;
+      if (last !== undefined && idx < last) out.add(s.part.id);
+      last = idx;
+    }
+  }
+  return out;
 }
 
 /** R と Rc は同じテーパ系 */
@@ -138,6 +149,17 @@ function findReplaceable(path: Step[], catalog: Catalog): { steps: Step[]; with:
   return found;
 }
 
+/**
+ * ライン i の末端の受け口。入力で入口のねじが指定されていればそれだけ、なければ lines.yaml の候補。
+ * ラインがなければ undefined。
+ */
+export function lineInlets(input: Pick<SolveInput, "lines">, i: number, catalog: Catalog): Thread[] | undefined {
+  const line = input.lines[i];
+  if (!line) return undefined;
+  if (line.inlet) return [line.inlet];
+  return catalog.lines.find((l) => l.kind === line.kind)?.inlets;
+}
+
 /** 直列の部品のうち、外しても前後がそのままつながるもの */
 function findRemovable(
   p: Pick<Proposal, "parts" | "connections">,
@@ -148,8 +170,7 @@ function findRemovable(
   const threadAt = (part: string, port: string): Thread[] => {
     if (part === FAUCET_PART) return [input.faucet];
     if (part.startsWith("line:")) {
-      const kind = input.lines[Number(part.slice(5))]?.kind;
-      return catalog.lines.find((l) => l.kind === kind)?.inlets ?? [];
+      return lineInlets(input, Number(part.slice(5)), catalog) ?? [];
     }
     const t = byId.get(part)?.ports.find((x) => x.id === port)?.thread;
     return t ? [t] : [];
@@ -193,11 +214,10 @@ export function checkStructure(
     else if (byId.has(part.id)) problems.push(`部品 ID「${part.id}」が重複しています`);
     else byId.set(part.id, part);
   }
-  const lineInlets = (part: string): Thread[] | undefined => {
+  const inletsAt = (part: string): Thread[] | undefined => {
     const m = /^line:(\d+)$/.exec(part);
     if (!m) return undefined;
-    const kind = input.lines[Number(m[1])]?.kind;
-    return kind ? catalog.lines.find((l) => l.kind === kind)?.inlets : undefined;
+    return lineInlets(input, Number(m[1]), catalog);
   };
   const outThread = (e: { part: string; port: string }): Thread | undefined => {
     if (e.part === FAUCET_PART) return e.port === "outlet" ? input.faucet : undefined;
@@ -205,7 +225,7 @@ export function checkStructure(
     return port?.direction === "outlet" ? port.thread : undefined;
   };
   const inThreads = (e: { part: string; port: string }): Thread[] | undefined => {
-    const li = lineInlets(e.part);
+    const li = inletsAt(e.part);
     if (li) return e.port === "inlet" ? li : undefined;
     const port = byId.get(e.part)?.ports.find((x) => x.id === e.port);
     return port?.direction === "inlet" ? [port.thread] : undefined;
@@ -279,12 +299,13 @@ export function lint(
   const flagged = new Set<string>();
   for (const path of paths.values()) {
     const restrictions: string[] = [];
+    const narrowed = narrowingSteps(path);
     for (const s of path) {
       if (isBranch(s.part) && restrictions.length > 0 && !flagged.has(s.part.id)) {
         flagged.add(s.part.id);
         add("restriction_before_branch", PENALTY.restrictionBeforeBranch, "分岐より上流で径を絞っています。分岐した先がどちらも細くなります", [...restrictions, s.part.id]);
       }
-      if (narrows(s)) restrictions.push(s.part.id);
+      if (narrowed.has(s.part.id)) restrictions.push(s.part.id);
     }
   }
 

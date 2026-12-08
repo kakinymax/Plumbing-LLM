@@ -5,13 +5,18 @@
 
 import { canConnect } from "./catalog/compat.js";
 import type { Catalog, CatalogPart } from "./catalog/schema.js";
-import { lint } from "./lint.js";
+import { lineInlets, lint } from "./lint.js";
 import { FAUCET_PART, FAUCET_PORT, lineEndpoint } from "./constants.js";
 import type { Connection, Part, Proposal, SolveInput, SolveResult, Thread } from "./schema.js";
 
-/** 直列につなぐ部品の最大数（分岐の前、分岐の後） */
-const MAX_PRE = 3;
-const MAX_POST = 2;
+/**
+ * 直列につなぐ部品の最大数（ライン1本のとき、分岐の前、分岐の後）。まず短い並びだけで探し、
+ * 何も見つからないときだけ長い並びまで探す（工業用の Rc1/4 の弁など。計算時間を無料枠に収めるため）
+ */
+const LIMITS = [
+  { single: 3, pre: 3, post: 2 },
+  { single: 4, pre: 3, post: 3 },
+] as const;
 /** 返す候補の数 */
 const MAX_PROPOSALS = 5;
 
@@ -20,6 +25,14 @@ const outletsOf = (p: CatalogPart) => p.ports.filter((x) => x.direction === "out
 const isBranch = (p: CatalogPart) => p.category === "tee" || p.category === "diverter_valve";
 
 export class UnsupportedInputError extends Error {}
+
+/** 部品データにない規格・呼び径を指定されたら、計算の前に断る */
+function checkKnownThread(t: Thread, catalog: Catalog) {
+  const std = catalog.threads.standards.find((s) => s.id === t.standard);
+  if (!std || !std.sizes.includes(t.nominalSize)) {
+    throw new UnsupportedInputError(`ねじ ${t.standard} ${t.nominalSize} は部品データにありません`);
+  }
+}
 
 const threadKey = (t: Thread) => `${t.standard}/${t.gender}/${t.nominalSize}`;
 const isValve = (p: CatalogPart) => p.category.endsWith("_valve");
@@ -76,6 +89,57 @@ function chains(from: Thread, accept: (t: Thread) => boolean, parts: CatalogPart
   return result;
 }
 
+type Candidate = Omit<Proposal, "findings" | "score">;
+
+/** 決められた長さまでの並びで、つながる構成をすべて作る */
+function enumerate(
+  input: SolveInput,
+  usable: CatalogPart[],
+  acceptsLine: (i: number) => (t: Thread) => boolean,
+  rules: Catalog["threads"]["rules"],
+  limit: (typeof LIMITS)[number],
+): Candidate[] {
+  const serial = usable.filter((p) => !isBranch(p));
+  const faucetOut = { part: FAUCET_PART, port: FAUCET_PORT };
+  const candidates: Candidate[] = [];
+
+  if (input.lines.length === 1) {
+    for (const ch of chains(input.faucet, acceptsLine(0), serial, rules, limit.single)) {
+      const b = new Builder();
+      b.connect(b.chain(faucetOut, ch), lineEndpoint(0));
+      candidates.push({ parts: b.parts, connections: b.connections });
+    }
+  } else {
+    // 同時に使うなら切替弁は使えない
+    const branches = usable.filter((p) => isBranch(p) && (p.category === "tee" || !input.simultaneous));
+    for (const br of branches) {
+      const [oa, ob] = outletsOf(br);
+      if (!oa || !ob) continue;
+      const pre = chains(input.faucet, (t) => canConnect(t, inletOf(br).thread, rules), serial, rules, limit.pre);
+      if (pre.length === 0) continue;
+      // 出口 a → ライン0, b → ライン1。出口の形が違う分岐に備えて逆向きも試す
+      for (const [toLine0, toLine1] of [[oa, ob], [ob, oa]] as const) {
+        const post0 = chains(toLine0.thread, acceptsLine(0), serial, rules, limit.post);
+        const post1 = chains(toLine1.thread, acceptsLine(1), serial, rules, limit.post);
+        for (const p0 of pre) {
+          for (const c0 of post0) {
+            for (const c1 of post1) {
+              const b = new Builder();
+              const end = b.chain(faucetOut, p0);
+              const bp = b.add(br);
+              b.connect(end, { part: bp.id, port: inletOf(br).id });
+              b.connect(b.chain({ part: bp.id, port: toLine0.id }, c0), lineEndpoint(0));
+              b.connect(b.chain({ part: bp.id, port: toLine1.id }, c1), lineEndpoint(1));
+              candidates.push({ parts: b.parts, connections: b.connections });
+            }
+          }
+        }
+      }
+    }
+  }
+  return candidates;
+}
+
 /** 部品の並びを、ID 付きの構成に組み立てる */
 class Builder {
   parts: Part[] = [];
@@ -129,50 +193,19 @@ export function solveUncached(input: SolveInput, catalog: Catalog): SolveResult 
   const rules = catalog.threads.rules;
   // 自動弁は手持ちなので、電磁弁は構成に使わない
   const usable = catalog.parts.filter((p) => p.category !== "solenoid_valve");
-  const serial = usable.filter((p) => !isBranch(p));
-  const lineDefs = input.lines.map((l) => {
-    const def = catalog.lines.find((d) => d.kind === l.kind);
-    if (!def) throw new UnsupportedInputError(`ライン ${l.kind} の定義がありません`);
-    return def;
+  const inlets = input.lines.map((l, i) => {
+    if (l.inlet) checkKnownThread(l.inlet, catalog);
+    const found = lineInlets(input, i, catalog);
+    if (!found) throw new UnsupportedInputError(`ライン ${l.kind} の定義がありません`);
+    return found;
   });
-  const acceptsLine = (i: number) => (t: Thread) => lineDefs[i]!.inlets.some((inl) => canConnect(t, inl, rules));
-  const faucetOut = { part: FAUCET_PART, port: FAUCET_PORT };
+  const acceptsLine = (i: number) => (t: Thread) => inlets[i]!.some((inl) => canConnect(t, inl, rules));
+  checkKnownThread(input.faucet, catalog);
 
-  const candidates: Omit<Proposal, "findings" | "score">[] = [];
-
-  if (input.lines.length === 1) {
-    for (const ch of chains(input.faucet, acceptsLine(0), serial, rules, MAX_PRE)) {
-      const b = new Builder();
-      b.connect(b.chain(faucetOut, ch), lineEndpoint(0));
-      candidates.push({ parts: b.parts, connections: b.connections });
-    }
-  } else {
-    // 同時に使うなら切替弁は使えない
-    const branches = usable.filter((p) => isBranch(p) && (p.category === "tee" || !input.simultaneous));
-    for (const br of branches) {
-      const [oa, ob] = outletsOf(br);
-      if (!oa || !ob) continue;
-      const pre = chains(input.faucet, (t) => canConnect(t, inletOf(br).thread, rules), serial, rules, MAX_PRE);
-      if (pre.length === 0) continue;
-      // 出口 a → ライン0, b → ライン1。出口の形が違う分岐に備えて逆向きも試す
-      for (const [toLine0, toLine1] of [[oa, ob], [ob, oa]] as const) {
-        const post0 = chains(toLine0.thread, acceptsLine(0), serial, rules, MAX_POST);
-        const post1 = chains(toLine1.thread, acceptsLine(1), serial, rules, MAX_POST);
-        for (const p0 of pre) {
-          for (const c0 of post0) {
-            for (const c1 of post1) {
-              const b = new Builder();
-              const end = b.chain(faucetOut, p0);
-              const bp = b.add(br);
-              b.connect(end, { part: bp.id, port: inletOf(br).id });
-              b.connect(b.chain({ part: bp.id, port: toLine0.id }, c0), lineEndpoint(0));
-              b.connect(b.chain({ part: bp.id, port: toLine1.id }, c1), lineEndpoint(1));
-              candidates.push({ parts: b.parts, connections: b.connections });
-            }
-          }
-        }
-      }
-    }
+  let candidates: Candidate[] = [];
+  for (const limit of LIMITS) {
+    candidates = enumerate(input, usable, acceptsLine, rules, limit);
+    if (candidates.length > 0) break;
   }
 
   if (candidates.length === 0) throw new UnsupportedInputError("この前提でつながる構成が見つかりませんでした");
