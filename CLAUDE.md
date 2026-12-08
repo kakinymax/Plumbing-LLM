@@ -18,7 +18,7 @@ TypeScript / Vitest / Zod / Cloudflare Workers（Web 画面とリモート MCP �
 ## コマンド
 
 - `npm test`：単体テスト（`tests/unit/`）。常に緑を保つ
-- `npm run test:acceptance`：合格テスト A〜C（`tests/acceptance/`）。ソルバーができるまでは失敗してよい
+- `npm run test:acceptance`：合格テスト A〜C（`tests/acceptance/`）。フェーズ2で全件通過。以後は常に緑を保つ
 - `npm run test:all`：両方
 - `npm run typecheck`：型検査
 
@@ -28,7 +28,7 @@ TypeScript / Vitest / Zod / Cloudflare Workers（Web 画面とリモート MCP �
 
 部品データは `data/threads.yaml`（規格とつながる組み合わせ）、`data/parts.yaml`（抽象部品）、`data/lines.yaml`（ラインの末端の受け口）。形は `src/catalog/schema.ts`、ファイルをまたいだ検査は `src/catalog/parse.ts`。
 
-合格テストはソルバーの採点を信用せず、構成の形だけで判定する（`tests/acceptance/helpers.ts`）。ソルバーの入出力は `src/schema.ts`。
+合格テストはソルバーの採点を信用せず、構成の形だけで判定する（`tests/acceptance/helpers.ts`）。ソルバーの入出力は `src/schema.ts`、経路探索は `src/solver.ts`、無駄チェックと採点（減点の重み `PENALTY`）は `src/lint.ts`。
 
 ## 人間を呼ぶとき
 

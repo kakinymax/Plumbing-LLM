@@ -3,6 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import { SolveResult, type SolveInput } from "../../src/schema.js";
+import { loadCatalog } from "../../src/catalog/node.js";
 import { solve } from "../../src/solver.js";
 import {
   FAUCET_W26,
@@ -12,8 +13,10 @@ import {
   standardRoundTrips,
 } from "./helpers.js";
 
+const catalog = loadCatalog();
+
 function firstProposal(input: SolveInput) {
-  const result = SolveResult.parse(solve(input));
+  const result = SolveResult.parse(solve(input, catalog));
   const first = result.proposals[0]!;
   expect(reachesAllLines(first, input.lines.length)).toBe(true);
   return first;
