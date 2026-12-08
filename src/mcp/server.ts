@@ -34,7 +34,7 @@ function present(p: Proposal, catalog: Catalog, input: Pick<SolveInput, "lines">
     parts: p.parts.map((x) => ({ id: x.id, partRef: x.partRef, name: ref.get(x.partRef)?.name ?? x.partRef })),
     connections: p.connections.map((c) => `${c.from.part}.${c.from.port} → ${c.to.part}.${c.to.port}`),
     findings: p.findings,
-    usage: usageNotes(p, input),
+    usage: usageNotes(p, input, catalog),
   };
 }
 
@@ -68,27 +68,20 @@ export function createServer(catalog: Catalog): McpServer {
           {
             field: "faucet",
             ask: "蛇口の先端の形はどれですか？",
-            options: [
-              { label: "先端にねじが切ってある横水栓・細め（G1/2、ねじの外径 約21mm）", value: { standard: "G", gender: "male", nominalSize: "1/2" } },
-              { label: "先端にねじが切ってある横水栓・太め（G3/4、ねじの外径 約26mm、ねじ山の間隔 約1.8mm）", value: { standard: "G", gender: "male", nominalSize: "3/4" } },
-              { label: "首が回る蛇口の、パイプを外した根元（W26 山20、ねじの外径 約26mm、ねじ山の間隔 約1.3mm）", value: { standard: "W26", gender: "male", nominalSize: "W26" } },
-            ],
-            note: "見分け方：外径が約21mmなら G1/2。G3/4 と W26 はどちらも外径 約26mm で、外径だけでは見分けられない。蛇口の形（首の長いパイプが回る蛇口の根元なら W26）か、ねじ山の間隔（G3/4 は約1.8mm、W26 は約1.3mm）で見分ける。わからなければ3種類すべてを計算して示す。蛇口より上流（給水装置）は対象外。",
+            options: catalog.faucets.map((f) => ({ label: f.name, identify: f.identify, value: f.outlet })),
+            note: "options の identify が見分け方。わからなければ、すべての選択肢で solve を呼んで並べて示す。蛇口より上流（給水装置）は対象外。",
           },
           {
             field: "lines",
             ask: "蛇口の先に何をつなぎますか？（1つか2つ）",
-            options: catalog.lines.map((l) => ({ label: l.name, value: { kind: l.kind } })),
-            note: "自動弁は手持ちのものをつなぐ前提で、自動弁そのものは構成に含めません。",
+            options: catalog.devices.map((d) => ({ label: d.name, value: { kind: d.id }, ...(d.note ? { note: d.note } : {}) })),
+            note: "器具は手持ちのものをつなぐ前提で、器具そのものは構成に含めません。",
           },
           {
             field: "lines[].inlet",
-            ask: "自動弁の入口のねじはどれですか？（自動弁をつなぐときだけ。わからなければ省略）",
-            options: [
-              { label: "散水用のタイマー弁（ワンタッチか G3/4 めねじ）", value: null },
-              { label: "Rc1/4 めねじ（工業用の電磁弁に多い）", value: { standard: "Rc", gender: "female", nominalSize: "1/4" } },
-            ],
-            note: "省略すると散水用のタイマー弁として計算します。指定するときは lines の自動弁の要素に inlet として入れます。工業用の電磁弁は、水に使える型か、家の水道の圧力で開く型かを利用者に確かめてもらってください。",
+            ask: "器具の入口のねじが、一覧の器具と違いますか？（わかるときだけ。ふつうは省略）",
+            options: [],
+            note: "省略すると、一覧の器具の受け口として計算します。指定するときは lines の要素に inlet として、ねじ（standard・gender・nominalSize）を入れます。",
           },
           {
             field: "simultaneous",

@@ -205,7 +205,7 @@ export function solveUncached(input: SolveInput, catalog: Catalog): SolveResult 
   const inlets = input.lines.map((l, i) => {
     if (l.inlet) checkKnownThread(l.inlet, catalog);
     const found = lineInlets(input, i, catalog);
-    if (!found) throw new UnsupportedInputError(`ライン ${l.kind} の定義がありません`);
+    if (!found) throw new UnsupportedInputError(`つなぐ先「${l.kind}」は一覧（data/devices.yaml）にありません`);
     return found;
   });
   const acceptsLine = (i: number) => (t: Thread) => inlets[i]!.some((inl) => canConnect(t, inl, rules));

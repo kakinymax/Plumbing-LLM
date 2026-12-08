@@ -40,6 +40,30 @@
 
 使えるねじの規格と呼び径は `data/threads.yaml` にあります。
 
+### つなぐ先（器具）を足す
+
+`data/devices.yaml` に1件足すと、画面と MCP の選択肢に出ます。
+
+```yaml
+- id: solenoid_rc14                # 英小文字・数字・_ だけ。入力の lines[].kind に使う
+  name: 工業用の電磁弁（Rc1/4 めねじ、手持ち）
+  inlets:                          # 器具の受け口。どれか1つにつながればよい
+    - { standard: Rc, gender: female, nominalSize: "1/4" }
+  traits: [stops_flow]             # 器具が水を出し止めするなら stops_flow（その器具までは常に水圧がかかる）
+  note: 利用者に見せる注意（任意）
+```
+
+### 蛇口を足す
+
+`data/faucets.yaml` に1件足します。`identify` は、知識のない人が見分けられるように書きます。
+
+```yaml
+- id: garden_g12
+  name: 先端にねじが切ってある横水栓・細め（G1/2）
+  outlet: { standard: G, gender: male, nominalSize: "1/2" }   # 吐水口はおねじ
+  identify: 先端のねじの山の外側の太さ（直径）が約21mm。
+```
+
 ### 耐圧を書く
 
 耐圧の値には、必ず出典の URL を付けます。メーカーの仕様ページや取扱説明書など、誰でも確かめられるものにしてください。

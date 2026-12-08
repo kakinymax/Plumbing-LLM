@@ -1,10 +1,12 @@
 // 構成を使うときの注意。Web 画面と MCP の両方で同じ文を出す（LLM が自分で注意を付け足さなくて済むように）。
 
+import type { Catalog } from "./catalog/schema.js";
+import { stopsFlow } from "./lint.js";
 import type { Proposal, SolveInput } from "./schema.js";
 
-export function usageNotes(p: Pick<Proposal, "parts">, input: Pick<SolveInput, "lines">): string[] {
+export function usageNotes(p: Pick<Proposal, "parts">, input: Pick<SolveInput, "lines">, catalog: Catalog): string[] {
   const notes: string[] = [];
-  if (input.lines.some((l) => l.kind === "auto_valve")) {
+  if (input.lines.some((l) => stopsFlow(l.kind, catalog))) {
     notes.push("自動弁で水やりする間は、蛇口を開けたままにします（水を出したり止めたりするのは自動弁です）。そのため、自動弁までの部品には常に水圧がかかります。");
   }
   if (p.parts.some((x) => x.category === "diverter_valve")) {

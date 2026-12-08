@@ -9,5 +9,10 @@ export const DEFAULT_DATA_DIR = join(import.meta.dirname, "..", "..", "data");
 
 export function loadCatalog(dir: string = DEFAULT_DATA_DIR): Catalog {
   const read = (name: string) => readFileSync(join(dir, name), "utf8");
-  return parseCatalog({ threads: read("threads.yaml"), parts: read("parts.yaml"), lines: read("lines.yaml") });
+  return parseCatalog({
+    threads: read("threads.yaml"),
+    parts: read("parts.yaml"),
+    devices: read("devices.yaml"),
+    faucets: read("faucets.yaml"),
+  });
 }

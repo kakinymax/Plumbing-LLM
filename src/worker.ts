@@ -4,12 +4,13 @@
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { parseCatalog } from "./catalog/parse.js";
 import { createServer } from "./mcp/server.js";
-import lines from "../data/lines.yaml";
+import devices from "../data/devices.yaml";
+import faucets from "../data/faucets.yaml";
 import parts from "../data/parts.yaml";
 import threads from "../data/threads.yaml";
 
 // 起動時に一度だけ読む（リクエストごとの CPU 時間に含めない）
-const catalog = parseCatalog({ threads, parts, lines });
+const catalog = parseCatalog({ threads, parts, devices, faucets });
 
 export default {
   async fetch(request: Request): Promise<Response> {

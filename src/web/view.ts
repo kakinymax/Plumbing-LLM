@@ -26,6 +26,28 @@ export function threadLabel(t: Thread): string {
   return `${STANDARD_LABEL[t.standard]}${t.nominalSize}（${g}ねじ）`;
 }
 
+// ---- 前提フォームの選択肢（data/faucets.yaml・devices.yaml から作る） ----------
+
+export function faucetOptionsHtml(catalog: Catalog, checked: string): string {
+  return catalog.faucets
+    .map(
+      (f) =>
+        `<label class="choice"><input type="radio" name="faucet" value="${esc(f.id)}"${f.id === checked ? " checked" : ""}> ${esc(f.name)}</label>` +
+        `<p class="hint choice-hint">${esc(f.identify)}</p>`,
+    )
+    .join("");
+}
+
+export function deviceOptionsHtml(catalog: Catalog, checked: string[]): string {
+  return catalog.devices
+    .map(
+      (d) =>
+        `<label class="choice"><input type="checkbox" name="line" value="${esc(d.id)}"${checked.includes(d.id) ? " checked" : ""}> ${esc(d.name)}</label>` +
+        (d.note ? `<p class="hint choice-hint">${esc(d.note)}</p>` : ""),
+    )
+    .join("");
+}
+
 // ---- 構成図 ----------------------------------------------------------------
 
 interface TreeNode {
@@ -56,7 +78,7 @@ function nodeHtml(id: string, ctx: Ctx): string {
   }
   if (id.startsWith("line:")) {
     const line = ctx.input.lines[Number(id.slice(5))];
-    const name = ctx.catalog.lines.find((l) => l.kind === line?.kind)?.name ?? line?.kind ?? id;
+    const name = ctx.catalog.devices.find((d) => d.id === line?.kind)?.name ?? line?.kind ?? id;
     const inlet = line?.inlet ? `・入口 ${threadLabel(line.inlet)}` : "";
     return `<div class="node node-end"><span class="node-kind">つなぐ先</span><span class="node-name">${esc(name + inlet)}</span></div>`;
   }
@@ -138,7 +160,7 @@ export function resultHtml(proposals: Proposal[], catalog: Catalog, input: Solve
       }${diagramHtml(p, catalog, input)}${scoreTableHtml(p)}</details></li>`;
     })
     .join("");
-  const notes = usageNotes(best, input)
+  const notes = usageNotes(best, input, catalog)
     .map((n) => `<p class="note">${esc(n)}</p>`)
     .join("");
   return `

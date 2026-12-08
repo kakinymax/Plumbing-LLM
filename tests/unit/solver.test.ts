@@ -114,6 +114,18 @@ describe("自動弁の入口を指定する", () => {
     }
   });
 
+  it("一覧の工業用の電磁弁（solenoid_rc14）は、入口に Rc1/4 を指定したのと同じ結果になる", () => {
+    for (const simultaneous of [false, true]) {
+      const byDevice: SolveInput = { faucet: g12, lines: [{ kind: "solenoid_rc14" }, { kind: "sprinkler_hose" }], simultaneous };
+      const byInlet: SolveInput = { faucet: g12, lines: [{ kind: "auto_valve", inlet: rc14 }, { kind: "sprinkler_hose" }], simultaneous };
+      expect(solve(byDevice, catalog).proposals.map((p) => p.score)).toEqual(solve(byInlet, catalog).proposals.map((p) => p.score));
+    }
+  });
+
+  it("一覧にないつなぐ先は断る", () => {
+    expect(() => solve({ faucet, lines: [{ kind: "no_such_device" }], simultaneous: false }, catalog)).toThrow(/一覧/);
+  });
+
   it("部品データにないねじは断る", () => {
     const input: SolveInput = {
       faucet,
