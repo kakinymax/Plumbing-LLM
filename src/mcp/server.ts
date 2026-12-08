@@ -7,6 +7,7 @@ import type { Catalog, CatalogPart } from "../catalog/schema.js";
 import { InvalidConfigError, lint } from "../lint.js";
 import { Connection, type Part, type Proposal, SolveInput } from "../schema.js";
 import { solve, UnsupportedInputError } from "../solver.js";
+import { usageNotes } from "../usage.js";
 
 const DISCLAIMER =
   "提案は参考情報です。施工と、取り付け後の漏れ確認は利用者の責任で行ってください。対象は蛇口の吐水口より下流だけです。";
@@ -24,14 +25,16 @@ const describePart = (c: CatalogPart) => ({
   ...(c.note ? { note: c.note } : {}),
 });
 
-/** 構成を、LLM が説明しやすい形（部品名つき）にする */
-function present(p: Proposal, catalog: Catalog) {
+/** 構成を、LLM が説明しやすい形（部品名つき・数え済み）にする */
+function present(p: Proposal, catalog: Catalog, input: Pick<SolveInput, "lines">) {
   const ref = new Map(catalog.parts.map((c) => [c.id, c]));
   return {
     score: p.score,
+    counts: { parts: p.parts.length, connections: p.connections.length },
     parts: p.parts.map((x) => ({ id: x.id, partRef: x.partRef, name: ref.get(x.partRef)?.name ?? x.partRef })),
     connections: p.connections.map((c) => `${c.from.part}.${c.from.port} → ${c.to.part}.${c.to.port}`),
     findings: p.findings,
+    usage: usageNotes(p, input),
   };
 }
 
@@ -43,7 +46,10 @@ export function createServer(catalog: Catalog): McpServer {
         "屋外の蛇口まわりの分岐・自動弁の部品構成を提案する道具です。",
         "構成は必ず solve で計算し、自分で部品の組み合わせを考えないでください。",
         "まず list_requirements で聞くことを確かめ、利用者に平易な言葉で聞き取ってから solve を呼びます。",
+        "蛇口の形が利用者にわからないときは、list_requirements の蛇口の選択肢すべてについて solve を呼び、並べて示してください。見分け方も伝えます。",
         "結果は findings（無駄や弱点の指摘）も含めて説明し、最後に免責を伝えてください。",
+        "部品や接続の数は数え直さず、結果の counts をそのまま使ってください。",
+        "使い方の注意は、結果の usage にあるものだけを伝えてください。蛇口を閉める・弁を閉じるなど、道具にない使い方の助言を自分で付け足さないでください。",
         "部品は抽象部品です。具体的な品番を探すのは利用者の依頼があるときだけにしてください。",
       ].join("\n"),
     },
@@ -64,10 +70,10 @@ export function createServer(catalog: Catalog): McpServer {
             ask: "蛇口の先端の形はどれですか？",
             options: [
               { label: "先端にねじが切ってある横水栓・細め（G1/2、ねじの外径 約21mm）", value: { standard: "G", gender: "male", nominalSize: "1/2" } },
-              { label: "先端にねじが切ってある横水栓・太め（G3/4、ねじの外径 約26mm）", value: { standard: "G", gender: "male", nominalSize: "3/4" } },
-              { label: "首が回る蛇口の、パイプを外した根元（W26 山20）", value: { standard: "W26", gender: "male", nominalSize: "W26" } },
+              { label: "先端にねじが切ってある横水栓・太め（G3/4、ねじの外径 約26mm、ねじ山の間隔 約1.8mm）", value: { standard: "G", gender: "male", nominalSize: "3/4" } },
+              { label: "首が回る蛇口の、パイプを外した根元（W26 山20、ねじの外径 約26mm、ねじ山の間隔 約1.3mm）", value: { standard: "W26", gender: "male", nominalSize: "W26" } },
             ],
-            note: "利用者がわからないときは、ねじの山の外側の太さ（直径）を測ってもらう。蛇口より上流（給水装置）は対象外。",
+            note: "見分け方：外径が約21mmなら G1/2。G3/4 と W26 はどちらも外径 約26mm で、外径だけでは見分けられない。蛇口の形（首の長いパイプが回る蛇口の根元なら W26）か、ねじ山の間隔（G3/4 は約1.8mm、W26 は約1.3mm）で見分ける。わからなければ3種類すべてを計算して示す。蛇口より上流（給水装置）は対象外。",
           },
           {
             field: "lines",
@@ -108,7 +114,7 @@ export function createServer(catalog: Catalog): McpServer {
     async (input) => {
       try {
         const result = solve(input, catalog);
-        return json({ proposals: result.proposals.map((p) => present(p, catalog)), disclaimer: DISCLAIMER });
+        return json({ proposals: result.proposals.map((p) => present(p, catalog, input)), disclaimer: DISCLAIMER });
       } catch (e) {
         if (e instanceof UnsupportedInputError) return fail(e.message);
         throw e;
@@ -139,7 +145,12 @@ export function createServer(catalog: Catalog): McpServer {
       });
       try {
         const r = lint({ parts: full, connections }, { faucet, lines, simultaneous }, catalog);
-        return json({ score: r.score, findings: r.findings, disclaimer: DISCLAIMER });
+        return json({
+          score: r.score,
+          counts: { parts: full.length, connections: connections.length },
+          findings: r.findings,
+          disclaimer: DISCLAIMER,
+        });
       } catch (e) {
         if (e instanceof InvalidConfigError) return fail(e.message);
         throw e;
