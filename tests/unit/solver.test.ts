@@ -100,6 +100,20 @@ describe("自動弁の入口を指定する", () => {
     expect(refs(solve(withInlet, catalog).proposals[0]!)).not.toEqual(["fc_w26_quick"]);
   });
 
+  it("ソルバーの案は、つながるかの検査を省かなくても通る（検査を省いてよい根拠）", () => {
+    const faucets = [faucet, g12, { standard: "G", gender: "male", nominalSize: "3/4" } as const];
+    for (const f of faucets) {
+      for (const inlet of [undefined, rc14]) {
+        for (const simultaneous of [false, true]) {
+          const input: SolveInput = { faucet: f, lines: [{ kind: "auto_valve", ...(inlet ? { inlet } : {}) }, { kind: "sprinkler_hose" }], simultaneous };
+          for (const p of solve(input, catalog).proposals) {
+            expect(lint(p, input, catalog).score).toBe(p.score);
+          }
+        }
+      }
+    }
+  });
+
   it("部品データにないねじは断る", () => {
     const input: SolveInput = {
       faucet,
