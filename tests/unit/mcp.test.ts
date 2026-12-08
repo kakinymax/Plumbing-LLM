@@ -80,4 +80,19 @@ describe("MCP サーバー", () => {
     expect(r.name).toMatch(/切替/);
     expect(r.pressure).toMatch(/耐圧未確認/);
   });
+
+  it("lint はつながらない構成をエラーで返す", async () => {
+    const r = await call("lint", {
+      faucet,
+      lines: [{ kind: "sprinkler_hose" }],
+      simultaneous: false,
+      parts: [{ id: "a", partRef: "fc_w26_g12" }],
+      connections: [
+        { from: { part: "faucet", port: "outlet" }, to: { part: "a", port: "in" } },
+        { from: { part: "a", port: "out" }, to: { part: "line:0", port: "inlet" } },
+      ],
+    });
+    expect(r.isError).toBe(true);
+    expect(r.text).toMatch(/ねじが合いません/);
+  });
 });

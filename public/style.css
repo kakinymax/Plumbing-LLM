@@ -109,6 +109,7 @@ table.score tfoot td { font-weight: 700; border-bottom: 0; }
 .other-score { font-weight: 700; color: var(--accent); margin-right: 6px; }
 .reasons { color: var(--warn); margin: 6px 0; padding-left: 1.2em; font-size: 0.9rem; }
 
+.note { background: var(--warn-soft); border-left: 3px solid var(--warn); padding: 8px 12px; border-radius: 6px; font-size: 0.9rem; margin: 12px 0 0; }
 .empty { color: var(--muted); text-align: center; padding: 24px 0; }
 .disclaimer { color: var(--muted); font-size: 0.8rem; margin: 8px 0 40px; }
 
@@ -117,3 +118,4 @@ table.score tfoot td { font-weight: 700; border-bottom: 0; }
   .node { min-width: 0; width: 100%; padding: 8px 10px; }
   .branch { gap: 8px; }
 }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
