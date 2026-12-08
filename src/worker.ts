@@ -15,6 +15,11 @@ export default {
   async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url);
     if (url.pathname === "/mcp") {
+      // 状態を持たないので、サーバーから送る通知の流れ（GET）や、セッションの終了（DELETE）はない。
+      // GET を受けると接続が開いたままになるため、仕様どおり 405 で断る
+      if (request.method !== "POST") {
+        return new Response("Method Not Allowed", { status: 405, headers: { Allow: "POST" } });
+      }
       // sessionIdGenerator を渡さない＝状態を持たないモード
       const transport = new WebStandardStreamableHTTPServerTransport({ enableJsonResponse: true });
       await createServer(catalog).connect(transport);
