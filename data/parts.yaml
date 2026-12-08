@@ -112,6 +112,13 @@ parts:
       - { id: in, direction: inlet, thread: { standard: R, gender: male, nominalSize: "1/2" } }
       - { id: out, direction: outlet, thread: { standard: R, gender: male, nominalSize: "1/2" } }
     pressure: null
+  - id: cp_r14_mm
+    name: 六角ニップル（R1/4）
+    category: coupling
+    ports:
+      - { id: in, direction: inlet, thread: { standard: R, gender: male, nominalSize: "1/4" } }
+      - { id: out, direction: outlet, thread: { standard: R, gender: male, nominalSize: "1/4" } }
+    pressure: null
   - id: cp_quick_ff
     name: ホースジョイント（ワンタッチ めす ↔ めす）
     category: coupling
@@ -134,6 +141,21 @@ parts:
     ports:
       - { id: in, direction: inlet, thread: { standard: G, gender: female, nominalSize: "1/2" } }
       - { id: out, direction: outlet, thread: { standard: G, gender: male, nominalSize: "3/8" } }
+    pressure: null
+
+  - id: rd_rc12_rc14
+    name: 径違いソケット（Rc1/2 めねじ → Rc1/4 めねじ）
+    category: reducer
+    ports:
+      - { id: in, direction: inlet, thread: { standard: Rc, gender: female, nominalSize: "1/2" } }
+      - { id: out, direction: outlet, thread: { standard: Rc, gender: female, nominalSize: "1/4" } }
+    pressure: null
+  - id: rd_r12_r14
+    name: 異径ニップル（R1/2 おねじ → R1/4 おねじ）
+    category: reducer
+    ports:
+      - { id: in, direction: inlet, thread: { standard: R, gender: male, nominalSize: "1/2" } }
+      - { id: out, direction: outlet, thread: { standard: R, gender: male, nominalSize: "1/4" } }
     pressure: null
 
   # ---- チーズ（同時に流せる分岐） ----

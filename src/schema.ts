@@ -18,7 +18,7 @@ export type Gender = z.infer<typeof Gender>;
 
 /**
  * 接続口のねじ。nominalSize は呼び径。
- * W26 は "W26"、G/R/Rc は "3/8" "1/2" "3/4" "1"、hose_quick は "std"、hose_barb はホース内径（"15" など）。
+ * W26 は "W26"、G は "3/8" "1/2" "3/4" "1"、R/Rc はそれに "1/8" "1/4" を加えたもの、hose_quick は "std"、hose_barb はホース内径（"15" など）。
  */
 export const Thread = z.object({
   standard: ThreadStandard,
@@ -40,7 +40,15 @@ export const SolveInput = z.object({
   /** 蛇口の吐水口ねじ */
   faucet: Thread,
   /** つなぎたいライン（1本以上） */
-  lines: z.array(z.object({ kind: LineKind })).min(1),
+  lines: z
+    .array(
+      z.object({
+        kind: LineKind,
+        /** 手持ちの機器の入口のねじがわかっているとき。lines.yaml の受け口の候補の代わりに使う */
+        inlet: Thread.optional(),
+      }),
+    )
+    .min(1),
   /** 複数ラインを同時に使うか。ラインが1本なら無視する */
   simultaneous: z.boolean(),
 });

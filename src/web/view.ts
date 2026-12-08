@@ -54,9 +54,10 @@ function nodeHtml(id: string, ctx: Ctx): string {
     return `<div class="node node-end"><span class="node-kind">蛇口</span><span class="node-name">${esc(threadLabel(ctx.input.faucet))}</span></div>`;
   }
   if (id.startsWith("line:")) {
-    const kind = ctx.input.lines[Number(id.slice(5))]?.kind;
-    const name = ctx.catalog.lines.find((l) => l.kind === kind)?.name ?? kind ?? id;
-    return `<div class="node node-end"><span class="node-kind">つなぐ先</span><span class="node-name">${esc(name)}</span></div>`;
+    const line = ctx.input.lines[Number(id.slice(5))];
+    const name = ctx.catalog.lines.find((l) => l.kind === line?.kind)?.name ?? line?.kind ?? id;
+    const inlet = line?.inlet ? `・入口 ${threadLabel(line.inlet)}` : "";
+    return `<div class="node node-end"><span class="node-kind">つなぐ先</span><span class="node-name">${esc(name + inlet)}</span></div>`;
   }
   const part = ctx.parts.get(id);
   if (!part) return "";

@@ -8,8 +8,9 @@ lines:
       - { standard: hose_quick, gender: female, nominalSize: std }
       - { standard: G, gender: female, nominalSize: "3/4" }
     note: >-
-      仮置き。散水用タイマー弁の入口は、ワンタッチのコネクターか G3/4 めねじが多い。
-      手持ちの自動弁の入口を確かめたら直す。自動弁そのものは構成に含めない。
+      散水用タイマー弁を想定した仮置き。入口は、ワンタッチのコネクターか G3/4 めねじが多い。
+      手持ちの自動弁の入口がわかっているときは、入力の lines[].inlet で指定する（工業用の電磁弁の Rc1/4 など）。
+      自動弁そのものは構成に含めない。
   - kind: sprinkler_hose
     name: 散水ホース
     inlets:

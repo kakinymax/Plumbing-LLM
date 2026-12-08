@@ -63,15 +63,26 @@ export function createServer(catalog: Catalog): McpServer {
             field: "faucet",
             ask: "蛇口の先端の形はどれですか？",
             options: [
-              { label: "屋外の横水栓（先端にねじが切ってある）", value: { standard: "W26", gender: "male", nominalSize: "W26" } },
+              { label: "先端にねじが切ってある横水栓・細め（G1/2、ねじの外径 約21mm）", value: { standard: "G", gender: "male", nominalSize: "1/2" } },
+              { label: "先端にねじが切ってある横水栓・太め（G3/4、ねじの外径 約26mm）", value: { standard: "G", gender: "male", nominalSize: "3/4" } },
+              { label: "首が回る蛇口の、パイプを外した根元（W26 山20）", value: { standard: "W26", gender: "male", nominalSize: "W26" } },
             ],
-            note: "今は屋外の横水栓（W26 山20）にだけ対応しています。",
+            note: "利用者がわからないときは、ねじの山の外側の太さ（直径）を測ってもらう。蛇口より上流（給水装置）は対象外。",
           },
           {
             field: "lines",
             ask: "蛇口の先に何をつなぎますか？（1つか2つ）",
             options: catalog.lines.map((l) => ({ label: l.name, value: { kind: l.kind } })),
             note: "自動弁は手持ちのものをつなぐ前提で、自動弁そのものは構成に含めません。",
+          },
+          {
+            field: "lines[].inlet",
+            ask: "自動弁の入口のねじはどれですか？（自動弁をつなぐときだけ。わからなければ省略）",
+            options: [
+              { label: "散水用のタイマー弁（ワンタッチか G3/4 めねじ）", value: null },
+              { label: "Rc1/4 めねじ（工業用の電磁弁に多い）", value: { standard: "Rc", gender: "female", nominalSize: "1/4" } },
+            ],
+            note: "省略すると散水用のタイマー弁として計算します。指定するときは lines の自動弁の要素に inlet として入れます。工業用の電磁弁は、水に使える型か、家の水道の圧力で開く型かを利用者に確かめてもらってください。",
           },
           {
             field: "simultaneous",

@@ -17,8 +17,10 @@
     <form id="conditions" class="card" aria-label="前提">
       <fieldset>
         <legend>蛇口の形</legend>
-        <label class="choice"><input type="radio" name="faucet" value="W26" checked> 屋外の横水栓（先端にねじが切ってあるもの）</label>
-        <p class="hint">今はこの形の蛇口にだけ対応しています。</p>
+        <label class="choice"><input type="radio" name="faucet" value="W26" checked> 首が回る蛇口の、パイプを外した根元（W26）</label>
+        <label class="choice"><input type="radio" name="faucet" value="G12"> 先端にねじが切ってある横水栓・細め（G1/2）</label>
+        <label class="choice"><input type="radio" name="faucet" value="G34"> 先端にねじが切ってある横水栓・太め（G3/4）</label>
+        <p class="hint">見分け方：先端のねじの山の外側の太さ（直径）が約21mmなら G1/2、約26mmなら G3/4 です。首の長いパイプが回る蛇口で、パイプを外して根元につなぐなら W26 です。</p>
       </fieldset>
 
       <fieldset>
@@ -26,6 +28,13 @@
         <label class="choice"><input type="checkbox" name="line" value="auto_valve" checked> 自動弁（手持ちのタイマー弁など）</label>
         <label class="choice"><input type="checkbox" name="line" value="sprinkler_hose" checked> 散水ホース</label>
         <p class="hint">自動弁は持っている前提で、自動弁そのものは部品に含めません。</p>
+      </fieldset>
+
+      <fieldset id="valve-inlet">
+        <legend>自動弁の入口</legend>
+        <label class="choice"><input type="radio" name="valve_inlet" value="garden" checked> 散水用のタイマー弁（ワンタッチか G3/4 めねじ）</label>
+        <label class="choice"><input type="radio" name="valve_inlet" value="rc14"> Rc1/4 めねじ（工業用の電磁弁に多い）</label>
+        <p class="hint">工業用の電磁弁は、水に使える型か、家の水道の圧力で開く型かを、取扱説明書で確かめてください。</p>
       </fieldset>
 
       <fieldset id="simultaneous">
@@ -38,7 +47,7 @@
     <p id="status" class="sr-only" aria-live="polite"></p>
     <div id="result"></div>
 
-    <p class="disclaimer">提案は参考情報です。施工と、取り付け後の漏れ確認はご自身の責任で行ってください。対象は蛇口の吐水口より下流だけです。部品の耐圧は、出典のある値をまだ調べていないため「未確認」として減点しています。</p>
+    <p class="disclaimer">提案は参考情報です。施工と、取り付け後の漏れ確認はご自身の責任で行ってください。対象は蛇口の吐水口より下流だけです。部品の耐圧は、出典のある値が見つかったものだけを載せ、ほかは「未確認」として減点しています。</p>
   </main>
 
   <script type="module" src="app.js"></script>

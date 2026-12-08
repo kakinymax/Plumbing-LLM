@@ -33,6 +33,16 @@ describe("view", () => {
     }
   });
 
+  it("自動弁の入口を指定したら、つなぐ先に入口のねじを書く", () => {
+    const input: SolveInput = {
+      faucet,
+      lines: [{ kind: "auto_valve", inlet: { standard: "Rc", gender: "female", nominalSize: "1/4" } }],
+      simultaneous: false,
+    };
+    const html = resultHtml(solve(input, catalog).proposals, catalog, input);
+    expect(html).toContain("入口 Rc1/4（めすねじ）");
+  });
+
   it("結果にはおすすめの構成と、ほかの案が出る", () => {
     const html = resultHtml(solve(A, catalog).proposals, catalog, A);
     expect(html).toContain("おすすめの構成");
