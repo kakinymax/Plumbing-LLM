@@ -3,14 +3,8 @@
 
 import { canConnect } from "./catalog/compat.js";
 import type { Catalog, CatalogPart } from "./catalog/schema.js";
-import {
-  FAUCET_PART,
-  type LintFinding,
-  type Part,
-  type Proposal,
-  type SolveInput,
-  type Thread,
-} from "./schema.js";
+import { FAUCET_PART } from "./constants.js";
+import type { LintFinding, Part, Proposal, SolveInput, Thread } from "./schema.js";
 
 /**
  * 減点の重み。点数は 100 − 減点の合計。
@@ -93,21 +87,24 @@ function narrows(step: Step): boolean {
 /** R と Rc は同じテーパ系 */
 const family = (t: Thread) => (t.standard === "R" || t.standard === "Rc" ? "taper" : t.standard);
 
-/** 経路の中で、同じ呼び径で一度離れた規格に戻った回数 */
+/**
+ * 経路の中で、同じ呼び径で一度離れた規格に戻った回数。
+ * 間に挟まる規格は呼び径を問わない（G1/2 → ワンタッチ → G1/2 も1回と数える）。
+ */
 function roundTrips(path: Step[]): number {
-  const seen = new Map<string, string[]>();
+  const seen = new Map<string, Set<string>>();
+  let last: string | undefined;
   let trips = 0;
   for (const s of path) {
     for (const portId of [s.inPort, s.outPort]) {
       const t = portThread(s.part, portId);
       if (!t) continue;
-      const fams = seen.get(t.nominalSize) ?? [];
       const f = family(t);
-      if (fams.at(-1) !== f) {
-        if (fams.includes(f)) trips++;
-        fams.push(f);
-      }
+      const fams = seen.get(t.nominalSize) ?? new Set<string>();
+      if (last !== undefined && last !== f && fams.has(f)) trips++;
+      fams.add(f);
       seen.set(t.nominalSize, fams);
+      last = f;
     }
   }
   return trips;

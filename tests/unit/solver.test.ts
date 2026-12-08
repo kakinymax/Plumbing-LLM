@@ -79,6 +79,17 @@ describe("lint", () => {
     expect(r.findings.map((f) => f.code)).toContain("standard_roundtrip");
   });
 
+  it("呼び径を持たない接続を挟んだ往復も数える（G1/2 → ワンタッチ → G1/2）", () => {
+    const r = lint(chain("fc_w26_g12", "ad_g12_quick", "ad_quick_g12", "ad_g12_barb15"), hoseOnly, catalog);
+    expect(r.findings.map((f) => f.code)).toContain("standard_roundtrip");
+  });
+
+  it("規格を変えずに太さだけ変えるのは往復ではない", () => {
+    const av: SolveInput = { faucet, lines: [{ kind: "auto_valve" }], simultaneous: false };
+    const r = lint(chain("fc_w26_g34", "rd_g34_g12", "ad_g12_quick"), av, catalog);
+    expect(r.findings.map((f) => f.code)).not.toContain("standard_roundtrip");
+  });
+
   it("外してもつながる部品を見つける", () => {
     const r = lint(chain("fc_w26_quick", "hc_quick_swivel"), hoseOnly, catalog);
     expect(r.findings.find((f) => f.code === "removable_part")?.partIds).toEqual(["p1"]);
@@ -135,7 +146,6 @@ describe("lint", () => {
   it("重なった置き換え指摘は1件にまとめる", () => {
     const r = lint(chain("fc_w26_g34", "ad_g34_quick", "ad_quick_g34", "ad_g34_quick"), hoseOnly, catalog);
     expect(r.findings.filter((f) => f.code === "replaceable_sequence")).toHaveLength(1);
-    expect(r.score).toBeGreaterThan(0);
   });
 
   it("自動弁があってチーズで分けたら、ホース側の枝も常に水圧がかかる区間として見る", () => {

@@ -2,7 +2,8 @@
 
 import type { Catalog } from "../catalog/schema.js";
 import { PENALTY } from "../lint.js";
-import { FAUCET_PART, type Part, type Proposal, type SolveInput, type Thread } from "../schema.js";
+import { FAUCET_PART } from "../constants.js";
+import type { Part, Proposal, SolveInput, Thread } from "../schema.js";
 
 export const esc = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);

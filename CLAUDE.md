@@ -31,7 +31,7 @@ TypeScript / Vitest / Zod / Cloudflare Workers（Web 画面とリモート MCP �
 
 - `npm run build:web`：Web 画面の JavaScript（`public/app.js`、Git には入れない）を作る。`dev` / `deploy` のときは自動で走る
 
-Web 画面は `public/`（HTML・CSS）と `src/web/`（表示は `view.ts`、計算はブラウザ内で `solve` を呼ぶ）。サーバーでは計算しない。公開先は https://plumbing-llm.kakinymax.workers.dev （MCP は `/mcp`）。
+Web 画面は `public/`（HTML・CSS）と `src/web/`（表示は `view.ts`、計算はブラウザ内で `solve-core.ts` を呼ぶ）。ブラウザには zod と yaml を入れない：部品データはビルド時に検査して JSON で埋め込み（`scripts/build-web.mjs`）、計算の本体 `src/solve-core.ts`・`src/lint.ts` は schema から型だけを読む。サーバーでは計算しない。公開先は https://plumbing-llm.kakinymax.workers.dev （MCP は `/mcp`）。
 
 MCP サーバーは `src/mcp/server.ts`（ツール4つ）、Workers の入口は `src/worker.ts`。状態を持たないモードで、リクエストごとにサーバーを作る。
 
