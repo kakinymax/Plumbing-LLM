@@ -105,6 +105,32 @@ describe("MCP サーバー", () => {
     expect(r.isError).toBe(true);
   });
 
+  it("solve は、自動で用意した型（市販品は未確認）に印を付ける", async () => {
+    const r = (
+      await call("solve", {
+        faucet,
+        lines: [{ kind: "auto_valve", inlet: { standard: "Rc", gender: "female", nominalSize: "1/4" } }, { kind: "sprinkler_hose" }],
+        simultaneous: false,
+      })
+    ).json();
+    const flagged = r.proposals[0].parts.filter((p: { unconfirmed?: boolean }) => p.unconfirmed);
+    expect(flagged.length).toBeGreaterThan(0);
+    expect(flagged.every((p: { partRef: string }) => p.partRef.startsWith("g_"))).toBe(true);
+  });
+
+  it("案内文で、未確認の部品は無理に商品を当てはめず、メーカーの用途の注意も確かめるよう伝える", () => {
+    const text = client.getInstructions() ?? "";
+    expect(text).toMatch(/unconfirmed/);
+    expect(text).toMatch(/似た商品を無理に当てはめず/);
+    expect(text).toMatch(/用途や使用上の注意/);
+  });
+
+  it("explain_part の一覧は、一覧に載せた部品だけを返し、自動で用意した型は数だけ伝える", async () => {
+    const r = (await call("explain_part", {})).json();
+    expect(r.parts.every((p: { id: string }) => !p.id.startsWith("g_"))).toBe(true);
+    expect(r.generated).toMatch(/自動で用意した変換ジョイントの型が \d+ 種類/);
+  });
+
   it("explain_part は、規格で耐圧が決まらない部品にそう明示する", async () => {
     const r = (await call("explain_part", { partRef: "dv_quick" })).json();
     expect(r.name).toMatch(/切替/);

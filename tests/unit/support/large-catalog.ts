@@ -29,7 +29,7 @@ export function largeCatalog(base: Catalog): Catalog {
     const key = JSON.stringify(ports.map((x) => [x.direction, x.thread]));
     if (seen.has(key)) return;
     seen.add(key);
-    extra.push({ id: `x${extra.length}`, name: `試験用 ${extra.length}`, category, ports, pressure: null, traits: [] });
+    extra.push({ id: `x${extra.length}`, name: `試験用 ${extra.length}`, category, ports, pressure: null, traits: [], origin: "listed" });
   };
 
   // 直列の部品：入口はめねじ・おねじの両方、出口もおねじ・めねじの両方

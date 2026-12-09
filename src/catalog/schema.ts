@@ -62,6 +62,11 @@ export const CatalogPart = z.object({
   pressure: Pressure.nullable(),
   traits: z.array(Trait).default([]),
   note: z.string().optional(),
+  /**
+   * listed：一覧（parts.yaml）に手で載せた部品。よくある市販品の形
+   * generated：ねじ規格の表から自動で用意した変換ジョイントの型。市販品があるかは未確認（src/catalog/generic.ts）
+   */
+  origin: z.enum(["listed", "generated"]).default("listed"),
 });
 export type CatalogPart = z.infer<typeof CatalogPart>;
 

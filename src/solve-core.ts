@@ -48,12 +48,17 @@ function checkKnownThread(t: Thread, catalog: Catalog) {
 
 // ---- 部品の安さ ------------------------------------------------------------
 
+/** 探す順番だけに使う小さな差。減点の最小単位（1）よりずっと小さい */
+const GENERATED_TIEBREAK = 0.01;
+
 /**
  * 部品1点の、足し算できる減点。採点（lint）と同じ重みを使う。
  * pressurized：この部品に常に水圧がかかるか（水を出し止めする器具へ向かう枝か）
  */
 function partCost(p: CatalogPart, pressurized: boolean): number {
   let c = PENALTY.part + PENALTY.connection;
+  // 自動で用意した型（市販品は未確認）は、同じ減点なら一覧の部品より後に探す。採点には入れない
+  if (p.origin === "generated") c += GENERATED_TIEBREAK;
   if (p.traits.includes("barb_band")) c += pressurized ? PENALTY.barbBandUnderPressure : PENALTY.barbBand;
   if (p.traits.includes("rotating") && pressurized) c += PENALTY.rotatingUnderPressure;
   return c;
@@ -722,10 +727,12 @@ export function solveUncached(input: SolveInput, catalog: Catalog): SolveResult 
     const r = lint(c, input, catalog, { trusted: true });
     return { ...c, findings: r.findings, score: r.score, penalty: r.penalty, pressureChecks: r.pressureChecks };
   });
-  // 減点の少ない順（点数の高い順）。同点なら部品の少ない順、ねじ込みの少ない順（ワンタッチは工具もテープも要らない）、
+  // 減点の少ない順（点数の高い順）。同点なら市販品が未確認の部品の少ない順、部品の少ない順、ねじ込みの少ない順（ワンタッチは工具もテープも要らない）、
   // 最後に部品 ID の並び（コード順）で決める（結果を毎回同じにする）。比べる値は先に1回だけ作る
+  const origin = new Map(catalog.parts.map((c) => [c.id, c.origin]));
   const keyed = scored.map((p) => ({
     p,
+    unconfirmed: p.parts.filter((x) => origin.get(x.partRef) === "generated").length,
     threaded: p.parts.filter((x) => x.ports.some((pt) => ["G", "R", "Rc"].includes(pt.thread.standard))).length,
     sig: p.parts.map((x) => x.partRef).join(","),
   }));
@@ -733,6 +740,7 @@ export function solveUncached(input: SolveInput, catalog: Catalog): SolveResult 
   keyed.sort(
     (a, b) =>
       a.p.penalty - b.p.penalty ||
+      a.unconfirmed - b.unconfirmed ||
       a.p.parts.length - b.p.parts.length ||
       a.threaded - b.threaded ||
       cmp(a.sig, b.sig),

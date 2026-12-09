@@ -5,6 +5,8 @@ import { PENALTY } from "../lint.js";
 import { FAUCET_PART } from "../constants.js";
 import { pressureNotes } from "../pressure.js";
 import { usageNotes } from "../usage.js";
+
+const UNCONFIRMED = "市販品は未確認";
 import type { Part, Proposal, SolveInput, Thread } from "../schema.js";
 
 export const esc = (s: string) =>
@@ -92,7 +94,8 @@ function nodeHtml(id: string, ctx: Ctx): string {
     ? `<span class="node-ports">${esc(threadLabel(inlet.thread))} → ${esc(outlets.map((o) => threadLabel(o.thread)).join("・"))}</span>`
     : "";
   const warn = ctx.flagged.has(id) ? `<span class="node-warn" title="指摘あり">!</span>` : "";
-  return `<div class="node${ctx.flagged.has(id) ? " node-flagged" : ""}">${warn}<span class="node-name">${esc(c?.name ?? part.partRef)}</span>${ports}</div>`;
+  const tag = c?.origin === "generated" ? `<span class="tag">${UNCONFIRMED}</span>` : "";
+  return `<div class="node${ctx.flagged.has(id) ? " node-flagged" : ""}">${warn}<span class="node-name">${esc(c?.name ?? part.partRef)}</span>${tag}${ports}</div>`;
 }
 
 function treeHtml(n: TreeNode, ctx: Ctx): string {
@@ -151,7 +154,17 @@ function lossReasons(p: Proposal, best: Proposal): string[] {
 export function resultHtml(proposals: Proposal[], catalog: Catalog, input: SolveInput): string {
   const [best, ...others] = proposals;
   if (!best) return `<p class="empty">つながる構成が見つかりませんでした。</p>`;
-  const list = (p: Proposal) => `<ol class="parts">${partNames(p, catalog).map((n) => `<li>${esc(n)}</li>`).join("")}</ol>`;
+  const list = (p: Proposal) =>
+    `<ol class="parts">${p.parts
+      .map((x) => {
+        const c = catalog.parts.find((y) => y.id === x.partRef);
+        const tag = c?.origin === "generated" ? ` <span class="tag">${UNCONFIRMED}</span>` : "";
+        return `<li>${esc(c?.name ?? x.partRef)}${tag}</li>`;
+      })
+      .join("")}</ol>`;
+  const unconfirmed = best.parts.some((x) => catalog.parts.find((y) => y.id === x.partRef)?.origin === "generated")
+    ? `<p class="hint">「${UNCONFIRMED}」の部品は、ねじの規格の組み合わせから自動で用意した形です。同じ形の商品が売られているかは確かめていません。見つからないときは、ほかの案も見てください。</p>`
+    : "";
   const otherHtml = others
     .map((p) => {
       const reasons = lossReasons(p, best);
@@ -170,7 +183,7 @@ export function resultHtml(proposals: Proposal[], catalog: Catalog, input: Solve
     <section class="card best" aria-labelledby="best-title">
       <h2 id="best-title">おすすめの構成 <span class="badge">${scoreLabel(best)}</span></h2>
       <p class="hint">点数は案どうしを比べるためのものです。部品が1点でも減点されるので、満点にはなりません。</p>
-      <h3>用意する部品</h3>${list(best)}${notes}
+      <h3>用意する部品</h3>${list(best)}${unconfirmed}${notes}
       ${pressure ? `<h3>耐圧の確かめ方</h3><ul class="pressure">${pressure}</ul>` : ""}
       <h3>つなぎ方</h3>${diagramHtml(best, catalog, input)}
       <h3>採点</h3>${scoreTableHtml(best)}

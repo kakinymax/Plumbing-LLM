@@ -68,6 +68,7 @@ h3 { font-size: 0.95rem; margin: 18px 0 8px; color: var(--muted); }
 .parts { margin: 0; padding-left: 1.4em; }
 .pressure { margin: 0; padding-left: 1.4em; font-size: 0.9rem; }
 .pressure li + li { margin-top: 4px; }
+.tag { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 4px; font-size: 0.75rem; border: 1px solid var(--warn); color: var(--warn); vertical-align: middle; }
 
 /* 構成図 */
 .diagram { display: flex; flex-direction: column; align-items: center; padding: 8px 0; overflow-x: auto; }
