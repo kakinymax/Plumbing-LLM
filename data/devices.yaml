@@ -26,3 +26,11 @@ devices:
       - { standard: hose_barb, gender: female, nominalSize: "15" }
     traits: []
     note: ホース先端にコネクターが付いている場合と、ホースだけの場合。
+  - id: swivel_pipe
+    name: 蛇口の延長パイプ（外したパイプを付け直す）
+    inlets:
+      - { standard: W26, gender: female, nominalSize: W26 }
+    traits: []
+    note: >-
+      首が回る蛇口のパイプを根元で外し、間に部品を入れてから元のパイプを付け直すとき。
+      パイプの根元のナットは W26 山20 のめねじ。パイプの先の器具（浄水器など）はそのまま使う。
