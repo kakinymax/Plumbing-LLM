@@ -21,7 +21,7 @@ import type { Connection, Part, Proposal, SolveInput, SolveResult, Thread } from
 export const MAX_LINES = 3;
 /** 1本の枝に直列につなぐ部品の最大数 */
 const MAX_CHAIN = 5;
-/** 枝ごとに残す並びの数（同じねじの形にたどり着く並びも、この数までしか伸ばさない） */
+/** 枝ごとに残す並びの数（起点からの探索でも、ねじの形ごとにこの数だけ残す） */
 const K_CHAIN = 8;
 /** 部分構成ごとに残す数 */
 const K_TREE = 8;
@@ -82,13 +82,16 @@ function trackSize(last: number, chain: CatalogPart[]): { narrows: boolean; last
   return { narrows, last };
 }
 
-/** 分岐の部品の出口を通ったあとの last */
-function afterBranch(last: number, br: CatalogPart, outlet: number): number {
+/** 分岐の部品の入口から outlet 番目の出口へ通ったとき、径が細くなるかと、通ったあとの last */
+function throughBranch(last: number, br: CatalogPart, outlet: number): { narrows: boolean; last: number } {
+  let narrows = false;
   for (const port of [inletOf(br), outletsOf(br)[outlet]!]) {
     const i = sizeIdx(port.thread);
-    if (i >= 0) last = i;
+    if (i < 0) continue;
+    if (last >= 0 && i < last) narrows = true;
+    last = i;
   }
-  return last;
+  return { narrows, last };
 }
 
 // ---- ねじの形の表 ----------------------------------------------------------
@@ -437,19 +440,23 @@ class TreeBuilder {
   /** ラインの種類（受け口と、水を出し止めする器具か）。同じ種類のラインは入れ替えても同じ構成になる */
   private readonly lineType: string[];
 
+  /**
+   * branchParts：使ってよい分岐の部品。
+   * allPressurized：水を出し止めする器具があれば、すべての部品に常に水圧がかかるとして値段を付ける
+   * （チーズを使う構成の数え方。src/lint.ts と同じ）。false なら、その器具へ向かう枝だけに水圧がかかる
+   * （チーズを使わない構成の数え方）
+   */
   constructor(
     private readonly search: Search,
     branchParts: CatalogPart[],
     private readonly input: SolveInput,
     private readonly lineTargets: Target[],
     private readonly lineStops: boolean[],
+    private readonly allPressurized: boolean,
   ) {
     const g = search.graph;
     this.lineType = lineTargets.map((t, i) => `${t.key}|${lineStops[i]}`);
-    this.branches = branchParts
-      // 同時に使うなら切替弁は使えない
-      .filter((p) => p.category === "tee" || !input.simultaneous)
-      .map((part) => {
+    this.branches = branchParts.map((part) => {
         const inS = g.id(inletOf(part).thread);
         const outs = outletsOf(part).map((o) => g.id(o.thread));
         const acc = Uint8Array.from(g.threads, (_, a) => g.conn[a * g.n + inS]!);
@@ -458,6 +465,7 @@ class TreeBuilder {
   }
 
   private pressurized(mask: Mask) {
+    if (this.allPressurized) return this.lineStops.some(Boolean);
     return linesOf(mask).some((i) => this.lineStops[i]);
   }
 
@@ -567,13 +575,14 @@ class TreeBuilder {
           const pre = state.pre;
           // 分岐より上流で径を絞っている
           const cost = brCost + (state.narrowed ? PENALTY.restrictionBeforeBranch : 0);
-          const through = trackSize(state.size, [br]);
+          // 出口ごとに、分岐の中で細くなるかが違う（径違いのチーズなど）
+          const through = b.outs.map((_, i) => throughBranch(state.size, br, i));
           for (const groups of groupsList) {
             let restLb = 0;
             for (let i = 0; i < groups.length; i++) restLb += this.lb(b.outs[i]!, groups[i]!);
             if (pre[0]!.cost + cost + restLb > bound()) continue;
             const childLists = groups.map((g, i) =>
-              this.build(b.outs[i]!, g, afterBranch(state.size, br, i), state.narrowed || through.narrows),
+              this.build(b.outs[i]!, g, through[i]!.last, state.narrowed || through[i]!.narrows),
             );
             if (childLists.some((l) => l.length === 0)) continue;
             const lists: (Chain | Tree)[][] = [pre, ...childLists];
@@ -639,7 +648,7 @@ class Builder {
   }
 }
 
-type Candidate = Omit<Proposal, "findings" | "score">;
+type Candidate = Omit<Proposal, "findings" | "score" | "penalty">;
 
 // ---- 入口 ------------------------------------------------------------------
 
@@ -663,6 +672,7 @@ export function solveValidated(input: SolveInput, catalog: Catalog): SolveResult
 
 /** 覚えた結果を使わずに計算する（計算時間のテスト用） */
 export function solveUncached(input: SolveInput, catalog: Catalog): SolveResult {
+  if (input.lines.length === 0) throw new UnsupportedInputError("つなぐ先を1つ以上選んでください");
   if (input.lines.length > MAX_LINES) throw new UnsupportedInputError(`つなぐ先は${MAX_LINES}つまでに対応しています`);
 
   const rules = catalog.threads.rules;
@@ -681,12 +691,25 @@ export function solveUncached(input: SolveInput, catalog: Catalog): SolveResult 
 
   const search = new Search(graph, serial);
   const stops = input.lines.map((l) => stopsFlow(l.kind, catalog));
-  const trees = new TreeBuilder(search, branchParts, input, targets, stops).build(
-    graph.id(input.faucet),
-    (1 << input.lines.length) - 1,
-    -1,
-    false,
-    K_ROOT,
+  // 同時に使うなら切替弁は使えない
+  const allowed = branchParts.filter((p) => p.category === "tee" || !input.simultaneous);
+  // 採点では、水を出し止めする器具があってチーズが1つでもあると、すべての部品に常に水圧がかかると数える。
+  // 値段の付け方をそれに合わせるため、チーズを使わない構成と、使う構成（すべて水圧あり）を別々に探す
+  const runs: { branches: CatalogPart[]; allPressurized: boolean }[] =
+    stops.some(Boolean) && input.lines.length > 1
+      ? [
+          { branches: allowed.filter((p) => p.category !== "tee"), allPressurized: false },
+          { branches: allowed, allPressurized: true },
+        ]
+      : [{ branches: allowed, allPressurized: false }];
+  const trees = runs.flatMap((r) =>
+    new TreeBuilder(search, r.branches, input, targets, stops, r.allPressurized).build(
+      graph.id(input.faucet),
+      (1 << input.lines.length) - 1,
+      -1,
+      false,
+      K_ROOT,
+    ),
   );
   const candidates: Candidate[] = trees.map((t) => {
     const b = new Builder();
@@ -723,8 +746,7 @@ export function solveUncached(input: SolveInput, catalog: Catalog): SolveResult 
     const k = [...p.parts.map((x) => x.partRef)].sort().join(",");
     if (seen.has(k)) continue;
     seen.add(k);
-    const { penalty: _, ...proposal } = p;
-    proposals.push(proposal);
+    proposals.push(p);
     if (proposals.length >= MAX_PROPOSALS) break;
   }
   return { proposals };

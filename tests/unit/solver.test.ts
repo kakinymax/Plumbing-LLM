@@ -46,6 +46,10 @@ describe("solve", () => {
     expect(refs(solve(hoseOnly, catalog).proposals[0]!)).toEqual(["fc_w26_quick"]);
   });
 
+  it("つなぐ先が空なら断る（入力の検査を通さずに呼んでも）", () => {
+    expect(() => solveUncached({ faucet, lines: [], simultaneous: false }, catalog)).toThrow(UnsupportedInputError);
+  });
+
   it("つなぐ先が4つ以上は未対応として断る", () => {
     const input: SolveInput = { faucet, lines: [{ kind: "auto_valve" }, ...Array(3).fill({ kind: "sprinkler_hose" })], simultaneous: true };
     expect(() => solve(input, catalog)).toThrow(UnsupportedInputError);
@@ -82,6 +86,37 @@ describe("solve", () => {
     const large = largeCatalog(catalog);
     expect(large.parts.length).toBeGreaterThan(300);
     for (const input of heavyInputs()) expect(median(input, large)).toBeLessThan(10);
+  });
+});
+
+describe("出口の太さが違う分岐", () => {
+  /** G3/4 めねじ入口・出口が G1/2 と G3/4 のチーズを足した一覧（出口の順番を選べる） */
+  const withMixedTee = (outs: ["1/2", "3/4"] | ["3/4", "1/2"]) => {
+    const t = (nominalSize: string, gender: "male" | "female") => ({ standard: "G", gender, nominalSize }) as const;
+    const tee = {
+      id: "tee_mixed",
+      name: "試験用の径違いチーズ",
+      category: "tee",
+      ports: [
+        { id: "in", direction: "inlet", thread: t("3/4", "female") },
+        { id: "a", direction: "outlet", thread: t(outs[0], "male") },
+        { id: "b", direction: "outlet", thread: t(outs[1], "male") },
+      ],
+      pressure: null,
+      traits: [],
+    } as const;
+    return { ...catalog, parts: [...catalog.parts.filter((p) => !["tee_g34", "dv_g34"].includes(p.id)), tee] } as typeof catalog;
+  };
+
+  it("出口の並び順を入れ替えても、同じ点数の構成を出す（分岐の手前の絞りを出口ごとに見る）", () => {
+    const g12in = { standard: "G", gender: "female", nominalSize: "1/2" } as const;
+    const input: SolveInput = {
+      faucet: { standard: "G", gender: "male", nominalSize: "3/4" },
+      lines: [{ kind: "auto_valve", inlet: g12in }, { kind: "sprinkler_hose" }, { kind: "sprinkler_hose" }],
+      simultaneous: true,
+    };
+    const best = (cat: typeof catalog) => lint(solve(input, cat).proposals[0]!, input, cat).penalty;
+    expect(best(withMixedTee(["1/2", "3/4"]))).toBe(best(withMixedTee(["3/4", "1/2"])));
   });
 });
 
