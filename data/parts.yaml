@@ -219,6 +219,20 @@ parts:
       - { id: b, direction: outlet, thread: { standard: G, gender: male, nominalSize: "3/4" } }
     pressure: null
     traits: [manual_valve, rotating]
+  - id: dv_w26_g12
+    name: 切替コック（自在水栓用。W26 めねじ → W26 おねじ ＋ G1/2 おねじ）
+    category: diverter_valve
+    ports:
+      - { id: in, direction: inlet, thread: { standard: W26, gender: female, nominalSize: W26 } }
+      - { id: pipe, direction: outlet, thread: { standard: W26, gender: male, nominalSize: W26 } }
+      - { id: branch, direction: outlet, thread: { standard: G, gender: male, nominalSize: "1/2" } }
+    pressure: null
+    traits: [manual_valve, rotating]
+    note: >-
+      首が回る蛇口の本体とパイプの間に付け、外したパイプを W26 おねじの側に付け直す。どちらか一方にだけ流す。
+      この形の市販品があることを SANEI 総合カタログ（2024年版）の「切替コック（自在水栓用）」で確認した
+      （https://www.sanei.ltd/library/support/download/img/2024_263-268.pdf）。分岐の口の G1/2 がおねじなのは、
+      同じページのキャップナットの説明（分岐バルブなどの G1/2 おねじに取り付ける）による。
 
   # ---- 止水弁 ----
   - id: sv_quick

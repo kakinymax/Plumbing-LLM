@@ -3,6 +3,7 @@ import { loadCatalog } from "../../src/catalog/node.js";
 import { InvalidConfigError, lint } from "../../src/lint.js";
 import type { Proposal, SolveInput } from "../../src/schema.js";
 import { solve, solveUncached, UnsupportedInputError } from "../../src/solver.js";
+import { usageNotes } from "../../src/usage.js";
 import { largeCatalog } from "./support/large-catalog.js";
 
 const catalog = loadCatalog();
@@ -211,6 +212,29 @@ describe("自動弁の入口を指定する", () => {
       simultaneous: false,
     };
     expect(() => solve(input, catalog)).toThrow(/部品データにありません/);
+  });
+});
+
+describe("首が回る蛇口のパイプの根元で分ける（台所の自在水栓）", () => {
+  // パイプを外して切替コックを入れ、パイプを付け直す。もう一方はホースをつなぐ口まで
+  const kitchen: SolveInput = { faucet, lines: [{ kind: "swivel_pipe" }, { kind: "sprinkler_hose" }], simultaneous: false };
+
+  it("自在水栓用の切替コックに、元のパイプとホースの口をつなぐ", () => {
+    const best = solve(kitchen, catalog).proposals[0]!;
+    expect(best.parts.map((x) => x.partRef)).toEqual(["dv_w26_g12", "ad_g12_quick"]);
+    const pipe = best.connections.find((c) => c.to.part === "line:0")!;
+    expect(pipe.from.port).toBe("pipe");
+    expect(best.findings).toEqual([]);
+  });
+
+  it("自動弁がないので、常に水圧がかかる部品はない", () => {
+    const best = solve(kitchen, catalog).proposals[0]!;
+    expect(best.pressureChecks.some((c) => c.pressurized)).toBe(false);
+  });
+
+  it("自動弁がないときの切替弁の注意は、自動弁に触れない", () => {
+    const best = solve(kitchen, catalog).proposals[0]!;
+    expect(usageNotes(best, kitchen, catalog)).toEqual(["切替弁は、どちらか一方にだけ水を流します。使う側に切り替えてから蛇口を開けてください。"]);
   });
 });
 
