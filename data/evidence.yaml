@@ -1,0 +1,45 @@
+# 市販品の裏付け：部品の型と同じ形の商品が、メーカーの資料に載っていることの出典
+#
+# - 自動で用意した変換ジョイントの型（ID が g_ で始まる）は、ここに裏付けがあれば「確認済み」、なければ「市販品は未確認」として示す
+# - 一覧（parts.yaml）の部品にも、確かめた出典を書いてよい
+# - url はメーカーの公式ページか公式の資料。通販の店のページは使わない
+# - quote は資料にあるねじの文言を短くそのまま。確かめた日を checked に書く
+# - 品番は出典を示すためだけに書く。価格は書かない
+# - AI（クラウドの LLM や Gemini）が見つけた商品は、資料を自分で開いて文言を確かめてから書く
+
+evidence:
+  - part: fc_w26_quick
+    maker: タカギ
+    product: 散水栓用ワンタッチパイプ G301
+    url: https://www.takagi-member.jp/summernote/file/StoreProducts/5266ae39a89b1708660ac9e14473a44a.pdf?filename=G301_%E5%8F%96%E6%89%B1%E8%AA%AC%E6%98%8E%E6%9B%B8.pdf
+    quote: 万能ホーム水栓G1/2のパイプ（取付ネジサイズ W26 山 20）と取り替える
+    checked: 2026-12-09
+    note: 取扱説明書（画像の PDF を文字認識で確認）。出口にはコネクター（別売）をつなぐ。注意書きに「一般家庭での屋外散水用」
+  - part: g_rd_g12f_g34m
+    maker: ミヤコ
+    product: 平行ブッシング M154BMG 13×20
+    url: https://ekata.miyako-inc.jp/upload/pdf/M154BMG.pdf
+    quote: 寸法 13×20 d G3/4 d1 G1/2
+    checked: 2026-12-09
+    note: 図面で、d（G3/4）は外側のおねじ、d1（G1/2）は六角の内側のめねじ。Gemini が見つけ、図面を開いて確認
+  - part: g_cv_g34f_r34m
+    maker: ミヤコ
+    product: ネジ変換アダプタB S2TEF-B 20
+    url: https://ekata.miyako-inc.jp/upload/pdf/S2TEF-B.pdf
+    quote: 寸法 20 d R3/4 d1 G3/4
+    checked: 2026-12-09
+    note: 図面で、d（R3/4）はテーパのおねじ、d1（G3/4）は六角の内側のめねじ。Gemini が見つけ、図面を開いて確認
+  - part: g_rd_rc34f_r14m
+    maker: フローバル
+    product: メスオスソケット VMF-0602
+    url: https://flobal.jp/307.html
+    quote: ネジ(Rc×R) VMF-0602 3/4×1/4
+    checked: 2026-12-09
+    note: ステンレス（SCS13A）。表の見出しが「ネジ(Rc×R)」で、Rc3/4 めねじ × R1/4 おねじ。Gemini が見つけ、ページを開いて確認
+  - part: g_rd_rc12f_r14m
+    maker: フローバル
+    product: メスオスソケット VMF-0402
+    url: https://flobal.jp/307.html
+    quote: ネジ(Rc×R) VMF-0402 1/2×1/4
+    checked: 2026-12-09
+    note: ステンレス（SCS13A）。Rc1/2 めねじ × R1/4 おねじ。Gemini が見つけ、ページを開いて確認

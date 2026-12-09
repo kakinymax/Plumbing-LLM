@@ -14,5 +14,6 @@ export function loadCatalog(dir: string = DEFAULT_DATA_DIR): Catalog {
     parts: read("parts.yaml"),
     devices: read("devices.yaml"),
     faucets: read("faucets.yaml"),
+    evidence: read("evidence.yaml"),
   });
 }

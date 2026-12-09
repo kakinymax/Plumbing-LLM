@@ -116,6 +116,14 @@ describe("MCP サーバー", () => {
     const flagged = r.proposals[0].parts.filter((p: { unconfirmed?: boolean }) => p.unconfirmed);
     expect(flagged.length).toBeGreaterThan(0);
     expect(flagged.every((p: { partRef: string }) => p.partRef.startsWith("g_"))).toBe(true);
+    expect(r.proposals[0].allConfirmed).toBe(false);
+  });
+
+  it("explain_part は、市販品の裏付けを出典つきで返す", async () => {
+    const r = (await call("explain_part", { partRef: "fc_w26_quick" })).json();
+    expect(r.evidence[0].maker).toBe("タカギ");
+    expect(r.evidence[0].url).toMatch(/^https:/);
+    expect(r.unconfirmed).toBeUndefined();
   });
 
   it("案内文で、未確認の部品は無理に商品を当てはめず、メーカーの用途の注意も確かめるよう伝える", () => {

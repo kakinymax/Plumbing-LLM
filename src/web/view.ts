@@ -8,6 +8,7 @@ import { usageNotes } from "../usage.js";
 
 const UNCONFIRMED = "市販品は未確認";
 import type { Part, Proposal, SolveInput, Thread } from "../schema.js";
+import { isConfirmed } from "../catalog/confirmed.js";
 
 export const esc = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
@@ -94,7 +95,7 @@ function nodeHtml(id: string, ctx: Ctx): string {
     ? `<span class="node-ports">${esc(threadLabel(inlet.thread))} → ${esc(outlets.map((o) => threadLabel(o.thread)).join("・"))}</span>`
     : "";
   const warn = ctx.flagged.has(id) ? `<span class="node-warn" title="指摘あり">!</span>` : "";
-  const tag = c?.origin === "generated" ? `<span class="tag">${UNCONFIRMED}</span>` : "";
+  const tag = c && !isConfirmed(c) ? `<span class="tag">${UNCONFIRMED}</span>` : "";
   return `<div class="node${ctx.flagged.has(id) ? " node-flagged" : ""}">${warn}<span class="node-name">${esc(c?.name ?? part.partRef)}</span>${tag}${ports}</div>`;
 }
 
@@ -158,17 +159,25 @@ export function resultHtml(proposals: Proposal[], catalog: Catalog, input: Solve
     `<ol class="parts">${p.parts
       .map((x) => {
         const c = catalog.parts.find((y) => y.id === x.partRef);
-        const tag = c?.origin === "generated" ? ` <span class="tag">${UNCONFIRMED}</span>` : "";
+        const tag = c && !isConfirmed(c) ? ` <span class="tag">${UNCONFIRMED}</span>` : "";
         return `<li>${esc(c?.name ?? x.partRef)}${tag}</li>`;
       })
       .join("")}</ol>`;
-  const unconfirmed = best.parts.some((x) => catalog.parts.find((y) => y.id === x.partRef)?.origin === "generated")
-    ? `<p class="hint">「${UNCONFIRMED}」の部品は、ねじの規格の組み合わせから自動で用意した形です。同じ形の商品が売られているかは確かめていません。見つからないときは、ほかの案も見てください。</p>`
+  const allConfirmed = (p: Proposal) =>
+    p.parts.every((x) => {
+      const c = catalog.parts.find((y) => y.id === x.partRef);
+      return c === undefined || isConfirmed(c);
+    });
+  const unconfirmed = !allConfirmed(best)
+    ? `<p class="hint">「${UNCONFIRMED}」の部品は、ねじの規格の組み合わせから自動で用意した形です。同じ形の商品が売られているかは確かめていません。見つからないときは、ほかの案も見てください。${
+        others.some(allConfirmed) ? "「市販品の確認済みの部品だけ」の印がある案は、確かめてある部品だけで組めます。" : ""
+      }</p>`
     : "";
   const otherHtml = others
     .map((p) => {
       const reasons = lossReasons(p, best);
-      return `<li><details><summary><span class="other-score">${scoreLabel(p)}</span> ${esc(partNames(p, catalog).join(" ＋ "))}</summary>${
+      const safe = !allConfirmed(best) && allConfirmed(p) ? `<span class="tag tag-ok">市販品の確認済みの部品だけ</span> ` : "";
+      return `<li><details><summary><span class="other-score">${scoreLabel(p)}</span> ${safe}${esc(partNames(p, catalog).join(" ＋ "))}</summary>${
         reasons.length ? `<ul class="reasons">${reasons.map((r) => `<li>${esc(r)}</li>`).join("")}</ul>` : ""
       }${diagramHtml(p, catalog, input)}${scoreTableHtml(p)}</details></li>`;
     })

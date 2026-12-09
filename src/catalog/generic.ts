@@ -80,6 +80,7 @@ export function genericParts(threads: ThreadsFile, listed: readonly CatalogPart[
       pressure: null,
       traits,
       origin: "generated",
+      evidence: [],
     });
   };
 

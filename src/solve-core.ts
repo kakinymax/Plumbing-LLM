@@ -16,6 +16,7 @@ import type { Catalog, CatalogPart } from "./catalog/schema.js";
 import { lineInlets, lint, PENALTY, SIZE_ORDER, stopsFlow } from "./lint.js";
 import { FAUCET_PART, FAUCET_PORT, lineEndpoint } from "./constants.js";
 import type { Connection, Part, Proposal, SolveInput, SolveResult, Thread } from "./schema.js";
+import { isConfirmed } from "./catalog/confirmed.js";
 
 /** 扱えるラインの数 */
 export const MAX_LINES = 3;
@@ -27,6 +28,8 @@ const K_CHAIN = 8;
 const K_TREE = 8;
 /** 採点し直す候補の数 */
 const K_ROOT = 24;
+/** 確認済みの部品だけの案は1つあればよいので、探す幅を絞る（CPU 10ms に収めるため） */
+const K_ROOT_FALLBACK = 2;
 /** 返す候補の数 */
 const MAX_PROPOSALS = 5;
 
@@ -49,7 +52,7 @@ function checkKnownThread(t: Thread, catalog: Catalog) {
 // ---- 部品の安さ ------------------------------------------------------------
 
 /** 探す順番だけに使う小さな差。減点の最小単位（1）よりずっと小さい */
-const GENERATED_TIEBREAK = 0.01;
+const UNCONFIRMED_TIEBREAK = 0.01;
 
 /**
  * 部品1点の、足し算できる減点。採点（lint）と同じ重みを使う。
@@ -57,8 +60,8 @@ const GENERATED_TIEBREAK = 0.01;
  */
 function partCost(p: CatalogPart, pressurized: boolean): number {
   let c = PENALTY.part + PENALTY.connection;
-  // 自動で用意した型（市販品は未確認）は、同じ減点なら一覧の部品より後に探す。採点には入れない
-  if (p.origin === "generated") c += GENERATED_TIEBREAK;
+  // 市販品が未確認の型は、同じ減点なら確認済みの部品より後に探す。採点には入れない
+  if (!isConfirmed(p)) c += UNCONFIRMED_TIEBREAK;
   if (p.traits.includes("barb_band")) c += pressurized ? PENALTY.barbBandUnderPressure : PENALTY.barbBand;
   if (p.traits.includes("rotating") && pressurized) c += PENALTY.rotatingUnderPressure;
   return c;
@@ -679,9 +682,27 @@ export function solveUncached(input: SolveInput, catalog: Catalog): SolveResult 
   if (input.lines.length === 0) throw new UnsupportedInputError("つなぐ先を1つ以上選んでください");
   if (input.lines.length > MAX_LINES) throw new UnsupportedInputError(`つなぐ先は${MAX_LINES}つまでに対応しています`);
 
+  const result = solveWith(input, catalog, catalog.parts);
+  // どの案にも市販品が未確認の部品が入るときは、確認済みの部品だけで組める一番良い案を1つ足す。
+  // 未確認の部品の商品が見つからなかったとき、乗り換えられる案を残すため
+  const confirmed = new Map(catalog.parts.map((c) => [c.id, isConfirmed(c)]));
+  const allConfirmed = (p: Proposal) => p.parts.every((x) => confirmed.get(x.partRef) !== false);
+  if (!result.proposals.some(allConfirmed)) {
+    try {
+      const safe = solveWith(input, catalog, catalog.parts.filter(isConfirmed), K_ROOT_FALLBACK).proposals[0];
+      if (safe) result.proposals.push(safe);
+    } catch (e) {
+      if (!(e instanceof UnsupportedInputError)) throw e; // 確認済みだけではつながらない
+    }
+  }
+  return result;
+}
+
+/** 使ってよい部品（parts）だけで計算する */
+function solveWith(input: SolveInput, catalog: Catalog, parts: readonly CatalogPart[], kRoot = K_ROOT): SolveResult {
   const rules = catalog.threads.rules;
   // 自動弁は手持ちなので、電磁弁は構成に使わない
-  const usable = catalog.parts.filter((p) => p.category !== "solenoid_valve");
+  const usable = parts.filter((p) => p.category !== "solenoid_valve");
   const serial = usable.filter((p) => !isBranch(p) && outletsOf(p).length === 1);
   const branchParts = usable.filter(isBranch);
   checkKnownThread(input.faucet, catalog);
@@ -712,7 +733,7 @@ export function solveUncached(input: SolveInput, catalog: Catalog): SolveResult 
       (1 << input.lines.length) - 1,
       -1,
       false,
-      K_ROOT,
+      kRoot,
     ),
   );
   const candidates: Candidate[] = trees.map((t) => {
@@ -729,10 +750,10 @@ export function solveUncached(input: SolveInput, catalog: Catalog): SolveResult 
   });
   // 減点の少ない順（点数の高い順）。同点なら市販品が未確認の部品の少ない順、部品の少ない順、ねじ込みの少ない順（ワンタッチは工具もテープも要らない）、
   // 最後に部品 ID の並び（コード順）で決める（結果を毎回同じにする）。比べる値は先に1回だけ作る
-  const origin = new Map(catalog.parts.map((c) => [c.id, c.origin]));
+  const confirmed = new Map(catalog.parts.map((c) => [c.id, isConfirmed(c)]));
   const keyed = scored.map((p) => ({
     p,
-    unconfirmed: p.parts.filter((x) => origin.get(x.partRef) === "generated").length,
+    unconfirmed: p.parts.filter((x) => confirmed.get(x.partRef) === false).length,
     threaded: p.parts.filter((x) => x.ports.some((pt) => ["G", "R", "Rc"].includes(pt.thread.standard))).length,
     sig: p.parts.map((x) => x.partRef).join(","),
   }));

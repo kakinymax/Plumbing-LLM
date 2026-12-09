@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { isConfirmed } from "../../src/catalog/confirmed.js";
 import { loadCatalog } from "../../src/catalog/node.js";
+import type { Catalog } from "../../src/catalog/schema.js";
 import { lint } from "../../src/lint.js";
 import type { SolveInput } from "../../src/schema.js";
 import { solve } from "../../src/solver.js";
@@ -79,5 +81,32 @@ describe("自動で用意する変換ジョイントの型", () => {
     const html = resultHtml(solve(input, catalog).proposals, catalog, input);
     expect(html).toContain('<span class="tag">市販品は未確認</span>');
     expect(html).toContain("同じ形の商品が売られているかは確かめていません");
+  });
+
+  it("どの案にも未確認の部品が入るときは、確認済みの部品だけで組める一番良い案を最後に足す", () => {
+    // 裏付けのデータが増えても変わらないよう、自動で用意した型の裏付けを外した一覧で確かめる
+    const bare: Catalog = { ...catalog, parts: catalog.parts.map((p) => (p.origin === "generated" ? { ...p, evidence: [] } : p)) };
+    const input: SolveInput = { faucet: w26, lines: [{ kind: "solenoid_rc14" }, { kind: "sprinkler_hose" }], simultaneous: false };
+    const ps = solve(input, bare).proposals;
+    const ref = new Map(bare.parts.map((p) => [p.id, p]));
+    const allConfirmed = (p: (typeof ps)[number]) => p.parts.every((x) => isConfirmed(ref.get(x.partRef)!));
+    expect(ps.slice(0, -1).some(allConfirmed)).toBe(false);
+    expect(allConfirmed(ps.at(-1)!)).toBe(true);
+    expect(ps).toHaveLength(6);
+  });
+
+  it("裏付け（data/evidence.yaml）のある型は確認済みとして扱い、印を付けない", () => {
+    const id = "g_qs_quickstdf_r14m";
+    const evidence = [{ part: id, maker: "試験", product: "試験用", url: "https://example.com/", quote: "R1/4", checked: "2026-12-09" }];
+    const withEvidence: Catalog = {
+      ...catalog,
+      parts: catalog.parts.map((p) => (p.id === id ? { ...p, evidence } : p.origin === "generated" ? { ...p, evidence: [] } : p)),
+    };
+    const input: SolveInput = { faucet: w26, lines: [{ kind: "solenoid_rc14" }, { kind: "sprinkler_hose" }], simultaneous: false };
+    const ps = solve(input, withEvidence).proposals;
+    expect(ps[0]!.parts.map((x) => x.partRef)).toContain(id);
+    expect(ps).toHaveLength(5); // 1番目が確認済みだけになったので、足す案はない
+    const bestSection = resultHtml(ps, withEvidence, input).split("ほかの案と、選ばなかった理由")[0]!;
+    expect(bestSection).not.toContain('<span class="tag">市販品は未確認</span>');
   });
 });
