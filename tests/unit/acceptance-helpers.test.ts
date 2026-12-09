@@ -67,6 +67,7 @@ describe("branchesBelowRestriction", () => {
         { from: { part: "tee", port: "b" }, to: { part: "line:1", port: "inlet" } },
       ],
       findings: [],
+      penalty: 0,
       score: 0,
     });
     expect(reachesAllLines(p, 2)).toBe(true);
@@ -84,6 +85,7 @@ describe("branchesBelowRestriction", () => {
         { from: { part: "tee", port: "b" }, to: { part: "line:1", port: "inlet" } },
       ],
       findings: [],
+      penalty: 0,
       score: 0,
     });
     expect(branchesBelowRestriction(p)).toEqual(["tee"]);
@@ -105,6 +107,7 @@ describe("standardRoundTrips", () => {
         { from: { part: "rc2g", port: "out" }, to: { part: "line:0", port: "inlet" } },
       ],
       findings: [],
+      penalty: 0,
       score: 0,
     });
     expect(standardRoundTrips(p)).toBe(1);
@@ -120,6 +123,7 @@ describe("standardRoundTrips", () => {
         { from: { part: "tee", port: "b" }, to: { part: "line:1", port: "inlet" } },
       ],
       findings: [],
+      penalty: 0,
       score: 0,
     });
     expect(standardRoundTrips(p)).toBe(0);

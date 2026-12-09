@@ -110,6 +110,9 @@ export const Proposal = z.object({
   /** 水の流れの向き（from が上流） */
   connections: z.array(Connection),
   findings: z.array(LintFinding),
+  /** 減点の合計。案の順位はこれで決まる */
+  penalty: z.number(),
+  /** 100 − 減点の合計。0 点が下限（つなぐ先が多いと減点が 100 を超えることがある） */
   score: z.number(),
 });
 export type Proposal = z.infer<typeof Proposal>;

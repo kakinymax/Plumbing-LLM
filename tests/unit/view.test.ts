@@ -26,11 +26,21 @@ describe("view", () => {
     expect(branch.children.map((c) => c.id).sort()).toEqual(["line:0", "line:1"]);
   });
 
-  it("採点表の減点の合計は 100 − 点数", () => {
+  it("採点表の減点の合計は penalty で、点数は 100 − 合計（0 点が下限）", () => {
     for (const p of solve(A, catalog).proposals) {
       const total = scoreRows(p).reduce((a, r) => a + r.penalty, 0);
-      expect(100 - total).toBe(p.score);
+      expect(total).toBe(p.penalty);
+      expect(Math.max(0, 100 - total)).toBe(p.score);
     }
+  });
+
+  it("0 点で止まった案は、減点の合計も表示する", () => {
+    const g12 = { standard: "G", gender: "male", nominalSize: "1/2" } as const;
+    const input: SolveInput = { faucet: g12, lines: Array(3).fill({ kind: "solenoid_rc14" }), simultaneous: false };
+    const best = solve(input, catalog).proposals[0]!;
+    expect(best.score).toBe(0);
+    expect(best.penalty).toBeGreaterThan(100);
+    expect(resultHtml(solve(input, catalog).proposals, catalog, input)).toContain(`0点（減点 ${best.penalty}）`);
   });
 
   it("自動弁の入口を指定したら、つなぐ先に入口のねじを書く", () => {

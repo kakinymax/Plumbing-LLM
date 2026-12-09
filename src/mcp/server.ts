@@ -30,6 +30,7 @@ function present(p: Proposal, catalog: Catalog, input: Pick<SolveInput, "lines">
   const ref = new Map(catalog.parts.map((c) => [c.id, c]));
   return {
     score: p.score,
+    penalty: p.penalty,
     counts: { parts: p.parts.length, connections: p.connections.length },
     parts: p.parts.map((x) => ({ id: x.id, partRef: x.partRef, name: ref.get(x.partRef)?.name ?? x.partRef })),
     connections: p.connections.map((c) => `${c.from.part}.${c.from.port} → ${c.to.part}.${c.to.port}`),
@@ -49,6 +50,7 @@ export function createServer(catalog: Catalog): McpServer {
         "蛇口の形が利用者にわからないときは、list_requirements の蛇口の選択肢すべてについて solve を呼び、並べて示してください。見分け方も伝えます。",
         "結果は findings（無駄や弱点の指摘）も含めて説明し、最後に免責を伝えてください。",
         "部品や接続の数は数え直さず、結果の counts をそのまま使ってください。",
+        "score は 100 − penalty（減点の合計）で、0 点が下限です。0 点の案どうしは penalty の少ない方が良い案です。",
         "使い方の注意は、結果の usage にあるものだけを伝えてください。蛇口を閉める・弁を閉じるなど、道具にない使い方の助言を自分で付け足さないでください。",
         "部品は抽象部品です。具体的な品番を探すのは利用者の依頼があるときだけにしてください。",
       ].join("\n"),
@@ -140,6 +142,7 @@ export function createServer(catalog: Catalog): McpServer {
         const r = lint({ parts: full, connections }, { faucet, lines, simultaneous }, catalog);
         return json({
           score: r.score,
+          penalty: r.penalty,
           counts: { parts: full.length, connections: connections.length },
           findings: r.findings,
           disclaimer: DISCLAIMER,

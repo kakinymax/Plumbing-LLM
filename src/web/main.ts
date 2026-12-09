@@ -5,7 +5,7 @@ import data from "virtual:catalog"; // ビルド時に検査済みの部品デ�
 import type { Catalog } from "../catalog/schema.js";
 import type { SolveInput } from "../schema.js";
 import { solveValidated as solve } from "../solve-core.js";
-import { deviceOptionsHtml, esc, faucetOptionsHtml, resultHtml } from "./view.js";
+import { deviceOptionsHtml, esc, faucetOptionsHtml, resultHtml, scoreLabel } from "./view.js";
 
 /** 最初に選んでおくもの（元の相談） */
 const DEFAULT_FAUCET = "swivel_w26";
@@ -47,7 +47,7 @@ function update() {
   try {
     const { proposals } = solve(input, catalog);
     result.innerHTML = resultHtml(proposals, catalog, input);
-    status.textContent = proposals[0] ? `おすすめの構成を更新しました（${proposals[0].score}点）` : "";
+    status.textContent = proposals[0] ? `おすすめの構成を更新しました（${scoreLabel(proposals[0])}）` : "";
   } catch (e) {
     result.innerHTML = `<p class="empty">${esc(e instanceof Error ? e.message : String(e))}</p>`;
   }

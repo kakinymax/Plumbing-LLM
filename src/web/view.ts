@@ -132,8 +132,11 @@ export function scoreTableHtml(p: Proposal): string {
   const rows = scoreRows(p)
     .map((r) => `<tr><td>${esc(r.label)}</td><td class="num">−${r.penalty}</td></tr>`)
     .join("");
-  return `<table class="score"><thead><tr><th>減点の理由</th><th class="num">点</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td>点数（100 − 減点。0 点が下限）</td><td class="num">${p.score}</td></tr></tfoot></table>`;
+  return `<table class="score"><thead><tr><th>減点の理由</th><th class="num">点</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td>減点の合計</td><td class="num">−${p.penalty}</td></tr><tr><td>点数（100 − 減点の合計。0 点が下限）</td><td class="num">${p.score}</td></tr></tfoot></table>`;
 }
+
+/** 点数の表示。0 点で止まっている案は、比べられるよう減点の合計も添える */
+export const scoreLabel = (p: Proposal) => (p.score > 0 ? `${p.score}点` : `0点（減点 ${p.penalty}）`);
 
 // ---- 全体 ------------------------------------------------------------------
 
@@ -155,7 +158,7 @@ export function resultHtml(proposals: Proposal[], catalog: Catalog, input: Solve
   const otherHtml = others
     .map((p) => {
       const reasons = lossReasons(p, best);
-      return `<li><details><summary><span class="other-score">${p.score}点</span> ${esc(partNames(p, catalog).join(" ＋ "))}</summary>${
+      return `<li><details><summary><span class="other-score">${scoreLabel(p)}</span> ${esc(partNames(p, catalog).join(" ＋ "))}</summary>${
         reasons.length ? `<ul class="reasons">${reasons.map((r) => `<li>${esc(r)}</li>`).join("")}</ul>` : ""
       }${diagramHtml(p, catalog, input)}${scoreTableHtml(p)}</details></li>`;
     })
@@ -165,7 +168,7 @@ export function resultHtml(proposals: Proposal[], catalog: Catalog, input: Solve
     .join("");
   return `
     <section class="card best" aria-labelledby="best-title">
-      <h2 id="best-title">おすすめの構成 <span class="badge">${best.score}点</span></h2>
+      <h2 id="best-title">おすすめの構成 <span class="badge">${scoreLabel(best)}</span></h2>
       <p class="hint">点数は案どうしを比べるためのものです。部品が1点でも減点されるので、満点にはなりません。</p>
       <h3>用意する部品</h3>${list(best)}${notes}
       <h3>つなぎ方</h3>${diagramHtml(best, catalog, input)}
