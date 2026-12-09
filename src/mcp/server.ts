@@ -10,6 +10,8 @@ import { solve, UnsupportedInputError } from "../solver.js";
 import { pressureNotes } from "../pressure.js";
 import { usageNotes } from "../usage.js";
 
+const UNCONFIRMED = "市販品は未確認（ねじの規格の組み合わせから自動で用意した形）";
+
 const DISCLAIMER =
   "提案は参考情報です。施工と、取り付け後の漏れ確認は利用者の責任で行ってください。対象は蛇口の吐水口より下流だけです。";
 
@@ -22,6 +24,7 @@ const describePart = (c: CatalogPart) => ({
   category: c.category,
   ports: c.ports.map((p) => ({ id: p.id, direction: p.direction, ...p.thread })),
   pressure: c.pressure ?? "規格で耐圧が決まらない部品です。商品を選ぶときに、メーカーの仕様で耐圧を確かめてください",
+  ...(c.origin === "generated" ? { unconfirmed: UNCONFIRMED } : {}),
   traits: c.traits,
   ...(c.note ? { note: c.note } : {}),
 });
@@ -33,7 +36,12 @@ function present(p: Proposal, catalog: Catalog, input: Pick<SolveInput, "lines">
     score: p.score,
     penalty: p.penalty,
     counts: { parts: p.parts.length, connections: p.connections.length },
-    parts: p.parts.map((x) => ({ id: x.id, partRef: x.partRef, name: ref.get(x.partRef)?.name ?? x.partRef })),
+    parts: p.parts.map((x) => ({
+      id: x.id,
+      partRef: x.partRef,
+      name: ref.get(x.partRef)?.name ?? x.partRef,
+      ...(ref.get(x.partRef)?.origin === "generated" ? { unconfirmed: true } : {}),
+    })),
     connections: p.connections.map((c) => `${c.from.part}.${c.from.port} → ${c.to.part}.${c.to.port}`),
     findings: p.findings,
     usage: usageNotes(p, input, catalog),
@@ -55,6 +63,8 @@ export function createServer(catalog: Catalog): McpServer {
         "score は 100 − penalty（減点の合計）で、0 点が下限です。0 点の案どうしは penalty の少ない方が良い案です。",
         "使い方の注意は、結果の usage にあるものだけを伝えてください。蛇口を閉める・弁を閉じるなど、道具にない使い方の助言を自分で付け足さないでください。",
         "部品は抽象部品です。具体的な品番を探すのは利用者の依頼があるときだけにしてください。",
+        "部品のうち unconfirmed: true のものは、ねじの規格の組み合わせから道具が自動で用意した形で、同じ形の商品が売られているかは確かめていません。品番を探して見つからなければ、似た商品を無理に当てはめず、そう伝えて次の案を探してください。ねじの規格が部品と合うことをメーカーのページで確かめられない商品は勧めないでください。",
+        "品番を探したら、メーカーが書いている用途や使用上の注意（屋外散水用、食器洗い機には使わない、など）も確かめて伝えてください。",
         "耐圧は商品ごとに違うので、道具は値を決めません。結果の pressure にある確かめ方を伝えてください。品番を探すときは、見つけた商品の耐圧をメーカーの仕様で確かめ、規格の名前が示された部品はその規格の品かを確かめてください。耐圧の値を推測で書かないでください。",
       ].join("\n"),
     },
@@ -162,12 +172,19 @@ export function createServer(catalog: Catalog): McpServer {
     "explain_part",
     {
       title: "部品の説明",
-      description: "抽象部品 ID から、名前・接続口のねじ・耐圧（規格で決まる部品だけ。規格の番号と出典つき）・弱点になりうる性質を返す。ID を省くと全部品の一覧を返す。",
+      description: "抽象部品 ID から、名前・接続口のねじ・耐圧（規格で決まる部品だけ。規格の番号と出典つき）・弱点になりうる性質・市販品の確認の有無を返す。ID を省くと、一覧に載せた部品の一覧を返す。",
       inputSchema: { partRef: z.string().optional() },
       annotations: { readOnlyHint: true },
     },
     async ({ partRef }) => {
-      if (partRef === undefined) return json(catalog.parts.map((c) => ({ id: c.id, name: c.name, category: c.category })));
+      if (partRef === undefined) {
+        // 自動で用意した型は数が多いので、一覧には一覧の部品だけを載せる
+        const listed = catalog.parts.filter((c) => c.origin === "listed");
+        return json({
+          parts: listed.map((c) => ({ id: c.id, name: c.name, category: c.category })),
+          generated: `ほかに、ねじの規格の組み合わせから自動で用意した変換ジョイントの型が ${catalog.parts.length - listed.length} 種類あります（ID は g_ で始まる。${UNCONFIRMED}）`,
+        });
+      }
       const c = catalog.parts.find((x) => x.id === partRef);
       return c ? json(describePart(c)) : fail(`知らない部品です: ${partRef}`);
     },

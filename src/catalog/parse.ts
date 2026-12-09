@@ -4,6 +4,7 @@
 import { parse as parseYaml } from "yaml";
 import type { Port } from "../schema.js";
 import { canConnect } from "./compat.js";
+import { genericParts } from "./generic.js";
 import { type Catalog, type CatalogPart, DevicesFile, FaucetsFile, PartsFile, ThreadsFile } from "./schema.js";
 
 export interface CatalogSources {
@@ -34,7 +35,9 @@ export function parseCatalog(src: CatalogSources): Catalog {
   const faucets = read("faucets.yaml", src.faucets, FaucetsFile);
   if (!threads || !parts || !devices || !faucets) throw new CatalogError(problems);
 
-  const catalog: Catalog = { threads, parts: parts.parts, devices: devices.devices, faucets: faucets.faucets };
+  // 一覧の部品のあとに、自動で用意した変換ジョイントの型を足す（どちらも同じ検査を通す）
+  const all = [...parts.parts, ...genericParts(threads, parts.parts)];
+  const catalog: Catalog = { threads, parts: all, devices: devices.devices, faucets: faucets.faucets };
   problems.push(...checkCatalog(catalog));
   if (problems.length > 0) throw new CatalogError(problems);
   return catalog;
