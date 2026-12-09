@@ -29,6 +29,8 @@ TypeScript / Vitest / Zod / Cloudflare Workers（Web 画面とリモート MCP �
 - `npm run dev`：Workers をこの機械で動かす（`http://localhost:8787/mcp` が MCP の接続先）
 - `npm run deploy`：Cloudflare に公開する。ログイン（`npx wrangler login`）は人間が行う
 
+- `node scripts/mcp-client-test/run.mjs`：公開中の MCP を Gemini（Antigravity CLI、Google AI Pro の定額の枠）に使わせて、相談の会話 T1〜T6 を流す。合否は `docs/mcp-client-test.md` の正解表と人が見比べる。AI クレジットの超過利用（従量課金）は切ったまま使う
+
 - `npm run build:web`：Web 画面の JavaScript（`public/app.js`、Git には入れない）を作る。`dev` / `deploy` のときは自動で走る
 
 Web 画面は `public/`（HTML・CSS）と `src/web/`（表示は `view.ts`、計算はブラウザ内で `solve-core.ts` を呼ぶ）。ブラウザには zod と yaml を入れない：部品データはビルド時に検査して JSON で埋め込み（`scripts/build-web.mjs`）、計算の本体 `src/solve-core.ts`・`src/lint.ts` は schema から型だけを読む。サーバーでは計算しない。公開先は https://plumbing-llm.kakinymax.workers.dev （MCP は `/mcp`）。
