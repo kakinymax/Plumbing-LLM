@@ -4,6 +4,10 @@ import type { Catalog } from "./catalog/schema.js";
 import { stopsFlow } from "./lint.js";
 import type { Proposal, SolveInput } from "./schema.js";
 
+/** ワンタッチ継手には、ねじのような共通の規格の形がない。メーカーをそろえるよう伝える */
+export const QUICK_BRAND_NOTE =
+  "ワンタッチの部品（ニップルとコネクター）は、メーカーによって形が違うことがあり、メーカーは自社の部品どうしの組み合わせで適合を示しています。できるだけ同じメーカーでそろえ、手持ちのホースのコネクターとも合うか確かめてください。";
+
 export function usageNotes(p: Pick<Proposal, "parts">, input: Pick<SolveInput, "lines">, catalog: Catalog): string[] {
   const notes: string[] = [];
   if (input.lines.some((l) => stopsFlow(l.kind, catalog))) {
@@ -20,5 +24,6 @@ export function usageNotes(p: Pick<Proposal, "parts">, input: Pick<SolveInput, "
   } else if (diverters > 1) {
     notes.push("切替弁は、どれも片方にだけ水を流します。使うものに水が届くよう、途中の切替弁をすべてそちら側にしておいてください。");
   }
+  if (p.parts.some((x) => x.ports.some((pt) => pt.thread.standard === "hose_quick"))) notes.push(QUICK_BRAND_NOTE);
   return notes;
 }

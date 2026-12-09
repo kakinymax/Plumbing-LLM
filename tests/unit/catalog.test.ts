@@ -108,4 +108,15 @@ describe("つなぐ先と蛇口の一覧", () => {
     expect(withEvidence.length).toBeGreaterThan(0);
     for (const p of withEvidence) for (const e of p.evidence) expect(e.part).toBe(p.id);
   });
+
+  it("つながる組み合わせは、規格どおりのものだけ（R おねじは Rc に入り、G めねじには入らない）", () => {
+    const rules = loadCatalog().threads.rules;
+    const t = (standard: string, gender: "male" | "female", nominalSize = "1/2") => ({ standard, gender, nominalSize }) as never;
+    expect(canConnect(t("R", "male"), t("Rc", "female"), rules)).toBe(true);
+    expect(canConnect(t("R", "male"), t("G", "female"), rules)).toBe(false);
+    expect(canConnect(t("G", "male"), t("Rc", "female"), rules)).toBe(false);
+    expect(canConnect(t("G", "male"), t("G", "female"), rules)).toBe(true);
+    expect(canConnect(t("G", "male"), t("G", "female", "3/4"), rules)).toBe(false);
+    expect(canConnect(t("W26", "male", "W26"), t("G", "female", "3/4"), rules)).toBe(false);
+  });
 });

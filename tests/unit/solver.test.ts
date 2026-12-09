@@ -3,7 +3,7 @@ import { loadCatalog } from "../../src/catalog/node.js";
 import { InvalidConfigError, lint } from "../../src/lint.js";
 import type { Proposal, SolveInput } from "../../src/schema.js";
 import { solve, solveUncached, UnsupportedInputError } from "../../src/solver.js";
-import { usageNotes } from "../../src/usage.js";
+import { QUICK_BRAND_NOTE, usageNotes } from "../../src/usage.js";
 import { largeCatalog } from "./support/large-catalog.js";
 
 const catalog = loadCatalog();
@@ -236,7 +236,7 @@ describe("首が回る蛇口のパイプの根元で分ける（台所の自在�
 
   it("自動弁がないときの切替弁の注意は、自動弁に触れない", () => {
     const best = solve(kitchen, catalog).proposals[0]!;
-    expect(usageNotes(best, kitchen, catalog)).toEqual(["切替弁は、どちらか一方にだけ水を流します。使う側に切り替えてから蛇口を開けてください。"]);
+    expect(usageNotes(best, kitchen, catalog)).toEqual(["切替弁は、どちらか一方にだけ水を流します。使う側に切り替えてから蛇口を開けてください。", QUICK_BRAND_NOTE]);
   });
 });
 
