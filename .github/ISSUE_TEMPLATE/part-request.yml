@@ -1,5 +1,5 @@
 name: 部品の追加・耐圧の出典
-description: 足りない部品や、部品の耐圧の出典を知らせる
+description: 足りない部品や、規格（JIS など）で決まる耐圧を知らせる
 title: "[部品] "
 labels: ["部品データ"]
 body:
@@ -44,13 +44,13 @@ body:
   - type: input
     id: pressure
     attributes:
-      label: 耐圧（MPa）
-      description: わかる場合だけ。例：0.75
+      label: 規格で決まる耐圧（MPa）
+      description: JIS などの規格が使用圧力を定めている場合だけ。規格の番号も書いてください。例：JIS B 0000、1.0
   - type: input
     id: source
     attributes:
       label: 耐圧の出典 URL
-      description: メーカーの仕様ページや取扱説明書など。耐圧の値は出典がないと使えません
+      description: 規格の原文や、規格の値を確かめられるページ。商品の仕様ページの値は使いません
       placeholder: https://
   - type: checkboxes
     id: traits

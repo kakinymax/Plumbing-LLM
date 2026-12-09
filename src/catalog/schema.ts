@@ -33,11 +33,18 @@ export type ThreadsFile = z.infer<typeof ThreadsFile>;
 
 // ---- data/parts.yaml ------------------------------------------------------
 
-/** 耐圧。値には必ず出典 URL を付ける。出典がなければ pressure: null（耐圧未確認） */
+/**
+ * 規格で決まる耐圧。JIS などの規格が使用圧力を定めている部品だけに書く（商品の仕様からは取らない）。
+ * 規格の番号・値・出典 URL をそろえる。決まらない部品は pressure: null で、商品を探すときにメーカーの仕様で確かめる。
+ * どちらでも採点は変えない。
+ */
 export const Pressure = z.object({
+  /** 規格の番号（例：JIS B 2301） */
+  standard: z.string().min(1),
   maxMPa: z.number().positive(),
   source: z.url({ protocol: /^https$/ }),
 });
+export type Pressure = z.infer<typeof Pressure>;
 
 /** 弱点になりうる性質（無駄チェックで使う） */
 export const Trait = z.enum([

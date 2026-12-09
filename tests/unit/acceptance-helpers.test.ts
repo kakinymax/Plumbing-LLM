@@ -68,6 +68,7 @@ describe("branchesBelowRestriction", () => {
       ],
       findings: [],
       penalty: 0,
+      pressureChecks: [],
       score: 0,
     });
     expect(reachesAllLines(p, 2)).toBe(true);
@@ -86,6 +87,7 @@ describe("branchesBelowRestriction", () => {
       ],
       findings: [],
       penalty: 0,
+      pressureChecks: [],
       score: 0,
     });
     expect(branchesBelowRestriction(p)).toEqual(["tee"]);
@@ -108,6 +110,7 @@ describe("standardRoundTrips", () => {
       ],
       findings: [],
       penalty: 0,
+      pressureChecks: [],
       score: 0,
     });
     expect(standardRoundTrips(p)).toBe(1);
@@ -124,6 +127,7 @@ describe("standardRoundTrips", () => {
       ],
       findings: [],
       penalty: 0,
+      pressureChecks: [],
       score: 0,
     });
     expect(standardRoundTrips(p)).toBe(0);

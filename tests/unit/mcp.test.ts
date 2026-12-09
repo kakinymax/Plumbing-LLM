@@ -56,6 +56,8 @@ describe("MCP サーバー", () => {
     expect(best.counts).toEqual({ parts: 2, connections: 4 });
     expect(best.usage.join("\n")).toMatch(/蛇口を開けたまま/);
     expect(best.usage.join("\n")).toMatch(/切替弁を自動弁の側/);
+    expect(best.pressure.join("\n")).toMatch(/メーカーの仕様で耐圧を確かめて/);
+    expect(best.pressure.join("\n")).toMatch(/常に水圧がかかる区間/);
   });
 
   it("案内文で、蛇口がわからないときは全種類を計算し、道具にない注意を足さないよう伝える", () => {
@@ -63,6 +65,7 @@ describe("MCP サーバー", () => {
     expect(text).toMatch(/選択肢すべてについて solve/);
     expect(text).toMatch(/counts/);
     expect(text).toMatch(/usage/);
+    expect(text).toMatch(/耐圧の値を推測で書かない/);
   });
 
   it("solve は対応していない入力をエラーで返す", async () => {
@@ -102,10 +105,10 @@ describe("MCP サーバー", () => {
     expect(r.isError).toBe(true);
   });
 
-  it("explain_part は耐圧未確認を明示する", async () => {
+  it("explain_part は、規格で耐圧が決まらない部品にそう明示する", async () => {
     const r = (await call("explain_part", { partRef: "dv_quick" })).json();
     expect(r.name).toMatch(/切替/);
-    expect(r.pressure).toMatch(/耐圧未確認/);
+    expect(r.pressure).toMatch(/規格で耐圧が決まらない/);
   });
 
   it("lint はつながらない構成をエラーで返す", async () => {

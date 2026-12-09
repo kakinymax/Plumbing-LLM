@@ -20,9 +20,11 @@ describe("data/*.yaml", () => {
     expect(loadCatalog().parts.length).toBeGreaterThanOrEqual(25);
   });
 
-  it("耐圧の値にはすべて出典が付いている", () => {
+  it("耐圧の値には、すべて規格の番号と出典が付いている", () => {
     for (const p of loadCatalog().parts) {
-      if (p.pressure) expect(p.pressure.source).toMatch(/^https:\/\//);
+      if (!p.pressure) continue;
+      expect(p.pressure.standard).not.toBe("");
+      expect(p.pressure.source).toMatch(/^https:\/\//);
     }
   });
 });

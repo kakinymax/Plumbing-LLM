@@ -1,6 +1,6 @@
 # 部品データへの協力
 
-この道具の提案の良し悪しは、部品データ（`data/*.yaml`）で決まります。足りない部品や、耐圧の出典を教えてもらえると助かります。
+この道具の提案の良し悪しは、部品データ（`data/*.yaml`）で決まります。足りない部品や、規格で決まる耐圧（JIS など）を教えてもらえると助かります。
 
 ## Issue で知らせる（おすすめ）
 
@@ -22,7 +22,7 @@
   ports:                           # 入口はちょうど1つ、出口は1つ以上
     - { id: in, direction: inlet, thread: { standard: G, gender: female, nominalSize: "3/4" } }
     - { id: out, direction: outlet, thread: { standard: hose_quick, gender: male, nominalSize: std } }
-  pressure: null                   # 出典がなければ null（耐圧未確認）
+  pressure: null                   # 規格で耐圧が決まらなければ null（下の「耐圧を書く」）
   traits: []                       # rotating / barb_band / manual_valve
 ```
 
@@ -66,13 +66,13 @@
 
 ### 耐圧を書く
 
-耐圧の値には、必ず出典の URL を付けます。メーカーの仕様ページや取扱説明書など、誰でも確かめられるものにしてください。
+この道具は商品ではなく規格を扱うので、耐圧は JIS などの規格が使用圧力を定めている部品だけに書きます。規格の番号・値・出典の URL をそろえてください。商品の仕様ページの値は書きません（耐圧は商品ごとに違うため）。
 
 ```yaml
-  pressure: { maxMPa: 0.75, source: "https://example.com/spec.pdf" }
+  pressure: { standard: "JIS B 0000", maxMPa: 1.0, source: "https://example.com/standard" }
 ```
 
-出典のない値は書かず、`pressure: null` のままにしてください。
+規格で決まらない部品は `pressure: null` のままにします。耐圧は採点に使わず、画面と MCP で「商品を選ぶときにメーカーの仕様で確かめる」と案内します。
 
 ### 守ること
 

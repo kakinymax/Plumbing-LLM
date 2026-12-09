@@ -4,7 +4,7 @@
 // 探し方：
 // 1. ねじの形（規格・おすめす・呼び径）に番号を振り、部品を「形から形へ行く道」とみなす。
 // 2. 枝（直列の部品の並び）は、起点の形ごとに1回だけ、安い順の最短経路の探索で、形ごとに数本ずつ見つける。
-//    部品の「安さ」は採点の減点のうち、部品ごとに足し算できるもの（部品・接続・耐圧未確認・弱点）。
+//    部品の「安さ」は採点の減点のうち、部品ごとに足し算できるもの（部品・接続・弱点）。
 // 3. 分岐のある構成は「この形の出口から、このつなぐ先の組を受け持つ」部分構成を、安い順に数個ずつ
 //    組み立てる（同じ部分は覚えておく）。分岐の先でさらに分岐してもよい。分岐より上流の絞りの減点もここで見込む。
 //    「最低でもいくらかかるか」の見積もりの安い分岐から試し、上位に入れない見込みになったら打ち切る。
@@ -54,7 +54,6 @@ function checkKnownThread(t: Thread, catalog: Catalog) {
  */
 function partCost(p: CatalogPart, pressurized: boolean): number {
   let c = PENALTY.part + PENALTY.connection;
-  if (!p.pressure) c += PENALTY.pressureUnverified;
   if (p.traits.includes("barb_band")) c += pressurized ? PENALTY.barbBandUnderPressure : PENALTY.barbBand;
   if (p.traits.includes("rotating") && pressurized) c += PENALTY.rotatingUnderPressure;
   return c;
@@ -648,7 +647,7 @@ class Builder {
   }
 }
 
-type Candidate = Omit<Proposal, "findings" | "score" | "penalty">;
+type Candidate = Omit<Proposal, "findings" | "score" | "penalty" | "pressureChecks">;
 
 // ---- 入口 ------------------------------------------------------------------
 
@@ -721,7 +720,7 @@ export function solveUncached(input: SolveInput, catalog: Catalog): SolveResult 
   // 構成は自分で組み立てたので、つながるかの検査（checkStructure）は省く
   const scored = candidates.map((c) => {
     const r = lint(c, input, catalog, { trusted: true });
-    return { ...c, findings: r.findings, score: r.score, penalty: r.penalty };
+    return { ...c, findings: r.findings, score: r.score, penalty: r.penalty, pressureChecks: r.pressureChecks };
   });
   // 減点の少ない順（点数の高い順）。同点なら部品の少ない順、ねじ込みの少ない順（ワンタッチは工具もテープも要らない）、
   // 最後に部品 ID の並び（コード順）で決める（結果を毎回同じにする）。比べる値は先に1回だけ作る

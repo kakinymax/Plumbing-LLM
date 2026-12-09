@@ -4,7 +4,7 @@
 import { canConnect } from "./catalog/compat.js";
 import type { Catalog, CatalogPart } from "./catalog/schema.js";
 import { FAUCET_PART } from "./constants.js";
-import type { LintFinding, Part, Proposal, SolveInput, Thread } from "./schema.js";
+import type { LintFinding, Part, PressureCheck, Proposal, SolveInput, Thread } from "./schema.js";
 
 /**
  * 減点の重み。点数は 100 − 減点の合計。
@@ -27,8 +27,6 @@ export const PENALTY = {
   barbBand: 5,
   /** 常に水圧がかかる区間の回転部 */
   rotatingUnderPressure: 5,
-  /** 耐圧未確認の部品 1点ごと */
-  pressureUnverified: 3,
   /** 部品 1点ごと */
   part: 4,
   /** 接続点 1か所ごと */
@@ -37,6 +35,8 @@ export const PENALTY = {
 
 export interface LintResult {
   findings: LintFinding[];
+  /** 部品ごとの耐圧の確かめ方（採点には使わない） */
+  pressureChecks: PressureCheck[];
   penalty: number;
   score: number;
 }
@@ -359,10 +359,15 @@ export function lint(
     if (pressurized.has(part.id) && c.traits.includes("rotating")) {
       add("rotating_under_pressure", PENALTY.rotatingUnderPressure, `「${c.name}」は回転部があり、常に水圧がかかる区間では漏れやすい`, [part.id]);
     }
-    if (!c.pressure) {
-      add("pressure_unverified", PENALTY.pressureUnverified, `「${c.name}」は耐圧未確認です（出典のある耐圧値がない）`, [part.id]);
-    }
   }
+
+  // 耐圧の確かめ方。規格で決まる部品はその規格の品を選べばよく、決まらない部品は商品ごとにメーカーの仕様で確かめる。
+  // 常に水圧がかかる区間の部品は特に確かめる。どちらでも採点は変えない
+  const pressureChecks: PressureCheck[] = p.parts.map((part) => ({
+    partId: part.id,
+    pressurized: pressurized.has(part.id),
+    standard: ref.get(part.partRef)?.pressure ?? null,
+  }));
 
   const penalty =
     findings.reduce((a, f) => a + f.penalty, 0) +
@@ -371,6 +376,7 @@ export function lint(
 
   return {
     findings,
+    pressureChecks,
     penalty,
     // つなぐ先が多いと減点の合計が 100 を超えることがある。並べる順番は penalty で決め、点数は 0 で止める
     score: Math.max(0, 100 - penalty),

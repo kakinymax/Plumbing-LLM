@@ -105,11 +105,24 @@ export const LintFinding = z.object({
 });
 export type LintFinding = z.infer<typeof LintFinding>;
 
+/** 部品1点の耐圧の確かめ方。採点には使わない */
+export const PressureCheck = z.object({
+  /** 構成内の部品 ID */
+  partId: z.string().min(1),
+  /** 常に水圧がかかる区間にあるか。ここにある部品は特に耐圧を確かめる */
+  pressurized: z.boolean(),
+  /** 規格で決まる耐圧（その規格の品を選べばよい）。null なら規格で決まらず、商品ごとにメーカーの仕様で確かめる */
+  standard: z.object({ standard: z.string(), maxMPa: z.number(), source: z.string() }).nullable(),
+});
+export type PressureCheck = z.infer<typeof PressureCheck>;
+
 export const Proposal = z.object({
   parts: z.array(Part),
   /** 水の流れの向き（from が上流） */
   connections: z.array(Connection),
   findings: z.array(LintFinding),
+  /** 部品ごとの耐圧の確かめ方（parts と同じ順） */
+  pressureChecks: z.array(PressureCheck),
   /** 減点の合計。案の順位はこれで決まる */
   penalty: z.number(),
   /** 100 − 減点の合計。0 点が下限（つなぐ先が多いと減点が 100 を超えることがある） */
