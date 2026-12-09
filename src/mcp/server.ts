@@ -7,6 +7,7 @@ import type { Catalog, CatalogPart } from "../catalog/schema.js";
 import { InvalidConfigError, lint } from "../lint.js";
 import { Connection, type Part, type Proposal, SolveInput } from "../schema.js";
 import { solve, UnsupportedInputError } from "../solver.js";
+import { pressureNotes } from "../pressure.js";
 import { usageNotes } from "../usage.js";
 
 const DISCLAIMER =
@@ -20,7 +21,7 @@ const describePart = (c: CatalogPart) => ({
   name: c.name,
   category: c.category,
   ports: c.ports.map((p) => ({ id: p.id, direction: p.direction, ...p.thread })),
-  pressure: c.pressure ?? "耐圧未確認（出典のある耐圧値がない）",
+  pressure: c.pressure ?? "規格で耐圧が決まらない部品です。商品を選ぶときに、メーカーの仕様で耐圧を確かめてください",
   traits: c.traits,
   ...(c.note ? { note: c.note } : {}),
 });
@@ -36,6 +37,7 @@ function present(p: Proposal, catalog: Catalog, input: Pick<SolveInput, "lines">
     connections: p.connections.map((c) => `${c.from.part}.${c.from.port} → ${c.to.part}.${c.to.port}`),
     findings: p.findings,
     usage: usageNotes(p, input, catalog),
+    pressure: pressureNotes(p, catalog),
   };
 }
 
@@ -53,6 +55,7 @@ export function createServer(catalog: Catalog): McpServer {
         "score は 100 − penalty（減点の合計）で、0 点が下限です。0 点の案どうしは penalty の少ない方が良い案です。",
         "使い方の注意は、結果の usage にあるものだけを伝えてください。蛇口を閉める・弁を閉じるなど、道具にない使い方の助言を自分で付け足さないでください。",
         "部品は抽象部品です。具体的な品番を探すのは利用者の依頼があるときだけにしてください。",
+        "耐圧は商品ごとに違うので、道具は値を決めません。結果の pressure にある確かめ方を伝えてください。品番を探すときは、見つけた商品の耐圧をメーカーの仕様で確かめ、規格の名前が示された部品はその規格の品かを確かめてください。耐圧の値を推測で書かないでください。",
       ].join("\n"),
     },
   );
@@ -145,6 +148,7 @@ export function createServer(catalog: Catalog): McpServer {
           penalty: r.penalty,
           counts: { parts: full.length, connections: connections.length },
           findings: r.findings,
+          pressure: pressureNotes({ parts: full, pressureChecks: r.pressureChecks }, catalog),
           disclaimer: DISCLAIMER,
         });
       } catch (e) {
@@ -158,7 +162,7 @@ export function createServer(catalog: Catalog): McpServer {
     "explain_part",
     {
       title: "部品の説明",
-      description: "抽象部品 ID から、名前・接続口のねじ・耐圧（出典つき）・弱点になりうる性質を返す。ID を省くと全部品の一覧を返す。",
+      description: "抽象部品 ID から、名前・接続口のねじ・耐圧（規格で決まる部品だけ。規格の番号と出典つき）・弱点になりうる性質を返す。ID を省くと全部品の一覧を返す。",
       inputSchema: { partRef: z.string().optional() },
       annotations: { readOnlyHint: true },
     },

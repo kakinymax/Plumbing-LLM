@@ -3,6 +3,7 @@
 import type { Catalog } from "../catalog/schema.js";
 import { PENALTY } from "../lint.js";
 import { FAUCET_PART } from "../constants.js";
+import { pressureNotes } from "../pressure.js";
 import { usageNotes } from "../usage.js";
 import type { Part, Proposal, SolveInput, Thread } from "../schema.js";
 
@@ -103,7 +104,7 @@ function treeHtml(n: TreeNode, ctx: Ctx): string {
 }
 
 export function diagramHtml(p: Proposal, catalog: Catalog, input: SolveInput): string {
-  const flagged = new Set(p.findings.filter((f) => f.code !== "pressure_unverified").flatMap((f) => f.partIds));
+  const flagged = new Set(p.findings.flatMap((f) => f.partIds));
   const ctx: Ctx = { parts: new Map(p.parts.map((x) => [x.id, x])), catalog, input, flagged };
   return `<div class="diagram" role="group" aria-label="部品のつながり（上が蛇口、下がつなぐ先）">${treeHtml(toTree(p), ctx)}</div>`;
 }
@@ -115,14 +116,10 @@ export interface ScoreRow {
   penalty: number;
 }
 
-/** 減点の内訳。耐圧未確認はまとめて1行にする */
+/** 減点の内訳 */
 export function scoreRows(p: Proposal): ScoreRow[] {
   const rows: ScoreRow[] = [];
-  const unverified = p.findings.filter((f) => f.code === "pressure_unverified");
-  for (const f of p.findings) if (f.code !== "pressure_unverified") rows.push({ label: f.message, penalty: f.penalty });
-  if (unverified.length > 0) {
-    rows.push({ label: `耐圧未確認の部品 ${unverified.length}点（出典のある耐圧値がない）`, penalty: unverified.reduce((a, f) => a + f.penalty, 0) });
-  }
+  for (const f of p.findings) rows.push({ label: f.message, penalty: f.penalty });
   rows.push({ label: `部品 ${p.parts.length}点`, penalty: p.parts.length * PENALTY.part });
   rows.push({ label: `接続 ${p.connections.length}か所`, penalty: p.connections.length * PENALTY.connection });
   return rows;
@@ -146,7 +143,7 @@ const partNames = (p: Proposal, catalog: Catalog) =>
 /** 2番目以降の案で、最初の案より点が低い主な理由 */
 function lossReasons(p: Proposal, best: Proposal): string[] {
   const bestCodes = new Set(best.findings.map((f) => f.code));
-  const own = p.findings.filter((f) => f.code !== "pressure_unverified" && !bestCodes.has(f.code)).map((f) => f.message);
+  const own = p.findings.filter((f) => !bestCodes.has(f.code)).map((f) => f.message);
   if (p.parts.length > best.parts.length) own.push(`部品が${p.parts.length - best.parts.length}点多い`);
   return own;
 }
@@ -166,11 +163,15 @@ export function resultHtml(proposals: Proposal[], catalog: Catalog, input: Solve
   const notes = usageNotes(best, input, catalog)
     .map((n) => `<p class="note">${esc(n)}</p>`)
     .join("");
+  const pressure = pressureNotes(best, catalog)
+    .map((n) => `<li>${esc(n)}</li>`)
+    .join("");
   return `
     <section class="card best" aria-labelledby="best-title">
       <h2 id="best-title">おすすめの構成 <span class="badge">${scoreLabel(best)}</span></h2>
       <p class="hint">点数は案どうしを比べるためのものです。部品が1点でも減点されるので、満点にはなりません。</p>
       <h3>用意する部品</h3>${list(best)}${notes}
+      ${pressure ? `<h3>耐圧の確かめ方</h3><ul class="pressure">${pressure}</ul>` : ""}
       <h3>つなぎ方</h3>${diagramHtml(best, catalog, input)}
       <h3>採点</h3>${scoreTableHtml(best)}
     </section>

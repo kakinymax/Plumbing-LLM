@@ -66,6 +66,8 @@ h3 { font-size: 0.95rem; margin: 18px 0 8px; color: var(--muted); }
 .badge { background: var(--accent); color: var(--card); border-radius: 999px; padding: 0 12px; font-size: 0.95rem; }
 .best { border-color: var(--accent); }
 .parts { margin: 0; padding-left: 1.4em; }
+.pressure { margin: 0; padding-left: 1.4em; font-size: 0.9rem; }
+.pressure li + li { margin-top: 4px; }
 
 /* 構成図 */
 .diagram { display: flex; flex-direction: column; align-items: center; padding: 8px 0; overflow-x: auto; }

@@ -288,9 +288,17 @@ describe("lint", () => {
     expect(r.findings.map((f) => f.code)).toContain("idle_branch_pressurized");
   });
 
-  it("耐圧未確認の部品は減点する", () => {
+  it("耐圧は採点に使わず、部品ごとの確かめ方を返す", () => {
     const r = lint(chain("fc_w26_quick"), hoseOnly, catalog);
-    expect(r.findings.map((f) => f.code)).toContain("pressure_unverified");
+    expect(r.findings).toEqual([]);
+    expect(r.pressureChecks).toHaveLength(1);
+    expect(r.pressureChecks[0]).toMatchObject({ pressurized: false, standard: null });
+  });
+
+  it("水を出し止めする器具までの部品は、常に水圧がかかる区間として返す", () => {
+    const top = solve(two(false), catalog).proposals[0]!;
+    expect(top.pressureChecks.map((c) => c.partId)).toEqual(top.parts.map((x) => x.id));
+    expect(top.pressureChecks.every((c) => c.pressurized)).toBe(true);
   });
 
   it("ねじが合わない構成は検査を断る（G1/2 おねじを散水ホースに直結）", () => {
