@@ -66,7 +66,7 @@ describe("MCP サーバー", () => {
   });
 
   it("solve は対応していない入力をエラーで返す", async () => {
-    const r = await call("solve", { faucet, lines: [{ kind: "auto_valve" }, { kind: "sprinkler_hose" }, { kind: "sprinkler_hose" }], simultaneous: true });
+    const r = await call("solve", { faucet, lines: [{ kind: "auto_valve" }, ...Array(3).fill({ kind: "sprinkler_hose" })], simultaneous: true });
     expect(r.isError).toBe(true);
   });
 

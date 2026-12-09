@@ -73,7 +73,7 @@ const portThread = (part: Part, portId: string): Thread | undefined =>
 
 const isBranch = (part: Part) => part.category === "tee" || part.category === "diverter_valve";
 
-const SIZE_ORDER = ["1/8", "1/4", "3/8", "1/2", "3/4", "1"];
+export const SIZE_ORDER = ["1/8", "1/4", "3/8", "1/2", "3/4", "1"];
 
 /**
  * 経路の中で、径を絞っている部品の ID。G / R / Rc の呼び径を経路に沿って追い、
@@ -372,6 +372,7 @@ export function lint(
   return {
     findings,
     penalty,
-    score: 100 - penalty,
+    // つなぐ先が多いと減点の合計が 100 を超えることがある。並べる順番は penalty で決め、点数は 0 で止める
+    score: Math.max(0, 100 - penalty),
   };
 }

@@ -1,29 +1,40 @@
 // 前提から部品構成を計算する本体（決定的なコード。LLM は使わない）。
 // zod を使わないので、ブラウザにも軽く載る。入力の検査は src/solver.ts の solve() で行う。
-// 蛇口 →（直列の部品）→［分岐 →（直列の部品）］→ 各ラインの末端、という形を全部試し、
-// 無駄チェックの点数で並べる。
+//
+// 探し方：
+// 1. ねじの形（規格・おすめす・呼び径）に番号を振り、部品を「形から形へ行く道」とみなす。
+// 2. 枝（直列の部品の並び）は、起点の形ごとに1回だけ、安い順の最短経路の探索で、形ごとに数本ずつ見つける。
+//    部品の「安さ」は採点の減点のうち、部品ごとに足し算できるもの（部品・接続・耐圧未確認・弱点）。
+// 3. 分岐のある構成は「この形の出口から、このつなぐ先の組を受け持つ」部分構成を、安い順に数個ずつ
+//    組み立てる（同じ部分は覚えておく）。分岐の先でさらに分岐してもよい。分岐より上流の絞りの減点もここで見込む。
+//    「最低でもいくらかかるか」の見積もりの安い分岐から試し、上位に入れない見込みになったら打ち切る。
+// 4. こうして集めた候補を、無駄チェック（src/lint.ts）で採点し直して並べる。足し算できない減点
+//    （規格の往復など）はここで効く。
 
 import { canConnect } from "./catalog/compat.js";
 import type { Catalog, CatalogPart } from "./catalog/schema.js";
-import { lineInlets, lint } from "./lint.js";
+import { lineInlets, lint, PENALTY, SIZE_ORDER, stopsFlow } from "./lint.js";
 import { FAUCET_PART, FAUCET_PORT, lineEndpoint } from "./constants.js";
 import type { Connection, Part, Proposal, SolveInput, SolveResult, Thread } from "./schema.js";
 
-/**
- * 直列につなぐ部品の最大数（ライン1本のとき、分岐の前、分岐の後）。まず短い並びだけで探し、
- * 何も見つからないときだけ長い並びまで探す（工業用の Rc1/4 の弁など。計算時間を無料枠に収めるため）
- */
-const LIMITS = [
-  { single: 3, pre: 3, post: 2 },
-  { single: 4, pre: 3, post: 3 },
-] as const;
-const SHORT_POST = LIMITS[0].post;
+/** 扱えるラインの数 */
+export const MAX_LINES = 3;
+/** 1本の枝に直列につなぐ部品の最大数 */
+const MAX_CHAIN = 5;
+/** 枝ごとに残す並びの数（同じねじの形にたどり着く並びも、この数までしか伸ばさない） */
+const K_CHAIN = 8;
+/** 部分構成ごとに残す数 */
+const K_TREE = 8;
+/** 採点し直す候補の数 */
+const K_ROOT = 24;
 /** 返す候補の数 */
 const MAX_PROPOSALS = 5;
 
 const inletOf = (p: CatalogPart) => p.ports.find((x) => x.direction === "inlet")!;
 const outletsOf = (p: CatalogPart) => p.ports.filter((x) => x.direction === "outlet");
 const isBranch = (p: CatalogPart) => p.category === "tee" || p.category === "diverter_valve";
+const isValve = (p: CatalogPart) => p.category.endsWith("_valve");
+const threadKey = (t: Thread) => `${t.standard}/${t.gender}/${t.nominalSize}`;
 
 export class UnsupportedInputError extends Error {}
 
@@ -35,119 +46,562 @@ function checkKnownThread(t: Thread, catalog: Catalog) {
   }
 }
 
-const threadKey = (t: Thread) => `${t.standard}/${t.gender}/${t.nominalSize}`;
-const isValve = (p: CatalogPart) => p.category.endsWith("_valve");
+// ---- 部品の安さ ------------------------------------------------------------
 
 /**
- * 並びに明らかな無駄がないか。無駄がある並びには、それより良い並びが必ず別にあるので探索で捨てる。
- * - 外しても前後がそのままつながる部品（弁は除く）
- * - 連続した2点以上を、既製品1点で置き換えられる（弁を含む並びは除く）
+ * 部品1点の、足し算できる減点。採点（lint）と同じ重みを使う。
+ * pressurized：この部品に常に水圧がかかるか（水を出し止めする器具へ向かう枝か）
  */
-function isMinimal(
-  from: Thread,
-  chain: CatalogPart[],
-  accept: (t: Thread) => boolean,
-  singles: Set<string>,
-  rules: Catalog["threads"]["rules"],
-): boolean {
-  const before = [from, ...chain.map((p) => outletsOf(p)[0]!.thread)];
-  for (let i = 0; i < chain.length; i++) {
-    if (isValve(chain[i]!)) continue;
-    const up = before[i]!;
-    const next = chain[i + 1];
-    const ok = next ? canConnect(up, inletOf(next).thread, rules) : accept(up);
-    if (ok) return false;
-  }
-  for (let i = 0; i < chain.length; i++) {
-    for (let j = i + 1; j < chain.length; j++) {
-      if (chain.slice(i, j + 1).some(isValve)) break;
-      const key = `${threadKey(inletOf(chain[i]!).thread)}>${threadKey(outletsOf(chain[j]!)[0]!.thread)}`;
-      if (singles.has(key)) return false;
-    }
-  }
-  return true;
+function partCost(p: CatalogPart, pressurized: boolean): number {
+  let c = PENALTY.part + PENALTY.connection;
+  if (!p.pressure) c += PENALTY.pressureUnverified;
+  if (p.traits.includes("barb_band")) c += pressurized ? PENALTY.barbBandUnderPressure : PENALTY.barbBand;
+  if (p.traits.includes("rotating") && pressurized) c += PENALTY.rotatingUnderPressure;
+  return c;
 }
 
+// ---- 径の絞り --------------------------------------------------------------
+
+/** ねじの呼び径の順位。ワンタッチなど呼び径のないねじは -1 */
+const sizeIdx = (t: Thread) => SIZE_ORDER.indexOf(t.nominalSize);
+
 /**
- * from の出口から、accept を満たす入口に届くまでの直列の部品の並びを返す。
- * 部品なし（直結）も含む。同じ部品は1つの並びで1回まで。明らかな無駄がある並びは除く。
+ * last（上流で最後に分かっている呼び径の順位。分からなければ -1）から chain を通ったとき、
+ * 途中で径が細くなるか（src/lint.ts の narrowingSteps と同じ見方）と、通ったあとの last
  */
-function chains(from: Thread, accept: (t: Thread) => boolean, parts: CatalogPart[], rules: Catalog["threads"]["rules"], max: number): CatalogPart[][] {
-  const singles = new Set(parts.map((p) => `${threadKey(inletOf(p).thread)}>${threadKey(outletsOf(p)[0]!.thread)}`));
-  const result: CatalogPart[][] = [];
-  const walk = (cur: Thread, chain: CatalogPart[]) => {
-    if (accept(cur) && isMinimal(from, chain, accept, singles, rules)) result.push(chain);
-    if (chain.length >= max) return;
-    for (const p of parts) {
-      if (chain.includes(p)) continue;
-      const outs = outletsOf(p);
-      if (outs.length !== 1) continue;
-      if (!canConnect(cur, inletOf(p).thread, rules)) continue;
-      walk(outs[0]!.thread, [...chain, p]);
+function trackSize(last: number, chain: CatalogPart[]): { narrows: boolean; last: number } {
+  let narrows = false;
+  for (const p of chain) {
+    for (const port of [inletOf(p), outletsOf(p)[0]!]) {
+      const i = sizeIdx(port.thread);
+      if (i < 0) continue;
+      if (last >= 0 && i < last) narrows = true;
+      last = i;
+    }
+  }
+  return { narrows, last };
+}
+
+/** 分岐の部品の出口を通ったあとの last */
+function afterBranch(last: number, br: CatalogPart, outlet: number): number {
+  for (const port of [inletOf(br), outletsOf(br)[outlet]!]) {
+    const i = sizeIdx(port.thread);
+    if (i >= 0) last = i;
+  }
+  return last;
+}
+
+// ---- ねじの形の表 ----------------------------------------------------------
+
+/**
+ * 部品データに出てくるねじの形（規格・おすめす・呼び径）に番号を振り、
+ * 「この出口にこの入口がつながるか」を表にしておく（計算の途中で何度も引くため）
+ */
+class Graph {
+  readonly threads: Thread[] = [];
+  private readonly ids = new Map<string, number>();
+  /** conn[a * n + b]：形 a の出口に、形 b の入口がつながるか */
+  conn!: Uint8Array;
+
+  constructor(threads: Thread[], rules: Catalog["threads"]["rules"]) {
+    for (const t of threads) this.id(t);
+    const n = this.threads.length;
+    this.conn = new Uint8Array(n * n);
+    for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) this.conn[a * n + b] = canConnect(this.threads[a]!, this.threads[b]!, rules) ? 1 : 0;
+  }
+
+  get n() {
+    return this.threads.length;
+  }
+
+  id(t: Thread): number {
+    const k = threadKey(t);
+    let i = this.ids.get(k);
+    if (i === undefined) {
+      if (this.conn) throw new Error(`表にないねじ ${k}`);
+      i = this.threads.length;
+      this.ids.set(k, i);
+      this.threads.push(t);
+    }
+    return i;
+  }
+
+  /** 形ごとに、accept を満たすか */
+  accepting(accept: (t: Thread) => boolean): Uint8Array {
+    return Uint8Array.from(this.threads, (t) => (accept(t) ? 1 : 0));
+  }
+}
+
+/** 枝の行き先。acc[形]：その形の出口なら行き先に入れる */
+interface Target {
+  key: string;
+  acc: Uint8Array;
+}
+
+// ---- 枝（直列の並び）の探索 ------------------------------------------------
+
+interface Chain {
+  parts: CatalogPart[];
+  cost: number;
+}
+
+/** 小さい順に取り出せる入れ物（二分ヒープ） */
+class Heap<T> {
+  private readonly keys: number[] = [];
+  private readonly vals: T[] = [];
+  get size() {
+    return this.keys.length;
+  }
+  push(k: number, v: T) {
+    const { keys, vals } = this;
+    let i = keys.length;
+    keys.push(k);
+    vals.push(v);
+    while (i > 0) {
+      const j = (i - 1) >> 1;
+      if (keys[j]! <= k) break;
+      keys[i] = keys[j]!;
+      vals[i] = vals[j]!;
+      i = j;
+    }
+    keys[i] = k;
+    vals[i] = v;
+  }
+  pop(): T | undefined {
+    const { keys, vals } = this;
+    if (keys.length === 0) return undefined;
+    const top = vals[0]!;
+    const k = keys.pop()!;
+    const v = vals.pop()!;
+    const n = keys.length;
+    if (n > 0) {
+      let i = 0;
+      for (;;) {
+        const l = 2 * i + 1;
+        if (l >= n) break;
+        const r = l + 1;
+        const m = r < n && keys[r]! < keys[l]! ? r : l;
+        if (keys[m]! >= k) break;
+        keys[i] = keys[m]!;
+        vals[i] = vals[m]!;
+        i = m;
+      }
+      keys[i] = k;
+      vals[i] = v;
+    }
+    return top;
+  }
+}
+
+/** 探索の途中の並び。親をたどると並び全体になる */
+interface Label {
+  /** 今いるねじの形（最後の部品の出口。部品がなければ起点） */
+  s: number;
+  g: number;
+  parent: Label | null;
+  /** 最後の部品（直列の部品の番号）。起点は -1 */
+  p: number;
+  len: number;
+}
+
+/** 1回の計算の間だけ使う、直列の部品の下ごしらえと覚え書き */
+class Search {
+  private readonly pIn: Int32Array;
+  private readonly pOut: Int32Array;
+  private readonly valve: Uint8Array;
+  /** cost[0]：普通の区間、cost[1]：常に水圧がかかる区間 */
+  private readonly cost: [Float64Array, Float64Array];
+  /** next[形]：その形の出口につなげる直列の部品 */
+  private readonly next: Int32Array[];
+  /** 1点の部品で行ける「入口の形 × n + 出口の形」 */
+  private readonly singles = new Set<number>();
+  private readonly hMemo = new Map<string, Float64Array>();
+  private readonly chainMemo = new Map<string, Chain[]>();
+  private readonly reachMemo = new Map<number, Label[][]>();
+
+  constructor(
+    readonly graph: Graph,
+    private readonly serial: CatalogPart[],
+  ) {
+    const n = graph.n;
+    this.pIn = Int32Array.from(serial, (p) => graph.id(inletOf(p).thread));
+    this.pOut = Int32Array.from(serial, (p) => graph.id(outletsOf(p)[0]!.thread));
+    this.valve = Uint8Array.from(serial, (p) => (isValve(p) ? 1 : 0));
+    this.cost = [Float64Array.from(serial, (p) => partCost(p, false)), Float64Array.from(serial, (p) => partCost(p, true))];
+    this.next = Array.from({ length: n }, (_, a) => {
+      const list: number[] = [];
+      for (let p = 0; p < serial.length; p++) if (graph.conn[a * n + this.pIn[p]!]) list.push(p);
+      return Int32Array.from(list);
+    });
+    for (let p = 0; p < serial.length; p++) this.singles.add(this.pIn[p]! * n + this.pOut[p]!);
+  }
+
+  /**
+   * 各ねじの形から行き先までの、いちばん安い並びの値段（途中で同じ部品を使わない・無駄がない、
+   * という条件は外して数える）。本当の値段より高くはならないので、探索の見積もりに使える
+   */
+  h(target: Target, pressurized: boolean): Float64Array {
+    const key = `${target.key}|${pressurized}`;
+    let dist = this.hMemo.get(key);
+    if (dist) return dist;
+    const n = this.graph.n;
+    const cost = this.cost[pressurized ? 1 : 0];
+    dist = Float64Array.from(target.acc, (a) => (a ? 0 : Infinity));
+    for (let round = 0; round < MAX_CHAIN; round++) {
+      let changed = false;
+      for (let a = 0; a < n; a++) {
+        for (const p of this.next[a]!) {
+          const d = cost[p]! + dist[this.pOut[p]!]!;
+          if (d < dist[a]!) {
+            dist[a] = d;
+            changed = true;
+          }
+        }
+      }
+      if (!changed) break;
+    }
+    this.hMemo.set(key, dist);
+    return dist;
+  }
+
+  /**
+   * label の並びの後ろに部品 p をつないでも、明らかな無駄がないか。
+   * 無駄がある並びには、それより良い並びが必ず別にあるので捨てる。
+   * - 外しても前後がそのままつながる部品（弁は除く）：ここでは、いま最後の部品だけを確かめる
+   *   （それより前は、つなぐたびに確かめ済み）
+   * - 連続した2点以上を、既製品1点で置き換えられる（弁を含む並びは除く）：p で終わる区間だけを確かめる
+   */
+  private canAppend(label: Label, p: number): boolean {
+    const n = this.graph.n;
+    if (label.parent && !this.valve[label.p] && this.graph.conn[label.parent.s * n + this.pIn[p]!]) return false;
+    if (this.valve[p]) return true;
+    for (let l: Label | null = label; l && l.p >= 0; l = l.parent) {
+      if (this.valve[l.p]) break;
+      if (this.singles.has(this.pIn[l.p]! * n + this.pOut[p]!)) return false;
+    }
+    return true;
+  }
+
+  /** 並びの最後の部品を外しても、行き先にそのまま届くなら無駄 */
+  private lastRemovable(label: Label, target: Target): boolean {
+    return !!label.parent && !this.valve[label.p] && !!target.acc[label.parent.s];
+  }
+
+  private static uses(label: Label, p: number): boolean {
+    for (let l: Label | null = label; l && l.p >= 0; l = l.parent) if (l.p === p) return true;
+    return false;
+  }
+
+  private partsOf(label: Label): CatalogPart[] {
+    const out: CatalogPart[] = [];
+    for (let l: Label | null = label; l && l.p >= 0; l = l.parent) out.push(this.serial[l.p]!);
+    return out.reverse();
+  }
+
+  /**
+   * 形 from の出口から、各ねじの形までの並びを、形ごとに安い順に最大 K_CHAIN 本ずつ探す（部品なしも含む）。
+   * 同じ部品は1つの並びで1回まで。明らかな無駄がある並びは伸ばさない。
+   * 起点ごとに1回だけ探し、行き先ごとの並びはここから選ぶ。
+   */
+  private reach(from: number, pressurized: boolean): Label[][] {
+    const memoKey = from * 2 + (pressurized ? 1 : 0);
+    const hit = this.reachMemo.get(memoKey);
+    if (hit) return hit;
+    const n = this.graph.n;
+    const cost = this.cost[pressurized ? 1 : 0];
+    const kept: Label[][] = Array.from({ length: n }, () => []);
+    const heap = new Heap<Label>();
+    heap.push(0, { s: from, g: 0, parent: null, p: -1, len: 0 });
+    while (heap.size > 0) {
+      const cur = heap.pop()!;
+      const at = kept[cur.s]!;
+      if (at.length >= K_CHAIN) continue;
+      at.push(cur);
+      if (cur.len >= MAX_CHAIN) continue;
+      for (const p of this.next[cur.s]!) {
+        if (kept[this.pOut[p]!]!.length >= K_CHAIN) continue;
+        if (Search.uses(cur, p) || !this.canAppend(cur, p)) continue;
+        const g = cur.g + cost[p]!;
+        heap.push(g, { s: this.pOut[p]!, g, parent: cur, p, len: cur.len + 1 });
+      }
+    }
+    this.reachMemo.set(memoKey, kept);
+    return kept;
+  }
+
+  /** 形 from の出口から target の入口までの並びを、安い順に最大 K_CHAIN 本返す */
+  chains(from: number, target: Target, pressurized: boolean): Chain[] {
+    const memoKey = `${from}|${target.key}|${pressurized}`;
+    const hit = this.chainMemo.get(memoKey);
+    if (hit) return hit;
+    const found: Label[] = [];
+    const kept = this.reach(from, pressurized);
+    for (let a = 0; a < kept.length; a++) {
+      if (!target.acc[a]) continue;
+      for (const l of kept[a]!) if (!this.lastRemovable(l, target)) found.push(l);
+    }
+    // 値段の順。同じ値段なら見つけた順（形の番号、形ごとの順位）のまま
+    found.sort((x, y) => x.g - y.g);
+    const result = found.slice(0, K_CHAIN).map((l) => ({ parts: this.partsOf(l), cost: l.g }));
+    this.chainMemo.set(memoKey, result);
+    return result;
+  }
+}
+
+// ---- 分岐を含む構成の組み立て ----------------------------------------------
+
+/** 部分構成：枝（直列の並び）のあと、ラインの末端か分岐に行く */
+interface Tree {
+  chain: CatalogPart[];
+  end: { line: number } | { branch: CatalogPart; children: Tree[] };
+  cost: number;
+  /** 同じ組み立てを見分けるための文字列（分岐の先は、部分構成の番号で表す） */
+  sig: string;
+  /** 部分構成の通し番号（覚え書きに残したものだけに付く） */
+  uid?: number;
+}
+
+/** ラインの組をビットで表したもの（ライン i はビット i） */
+type Mask = number;
+const linesOf = (m: Mask) => {
+  const out: number[] = [];
+  for (let i = 0; m >> i; i++) if ((m >> i) & 1) out.push(i);
+  return out;
+};
+
+/** mask のラインを、parts 個の空でない組に分けるすべての分け方（組の順番は出口の順番） */
+const assignMemo = new Map<string, Mask[][]>();
+function assignments(mask: Mask, parts: number): Mask[][] {
+  const key = `${mask}|${parts}`;
+  const hit = assignMemo.get(key);
+  if (hit) return hit;
+  const lines = linesOf(mask);
+  const out: Mask[][] = [];
+  const groups: Mask[] = new Array(parts).fill(0);
+  const walk = (i: number) => {
+    if (i === lines.length) {
+      if (groups.every((g) => g !== 0)) out.push([...groups]);
+      return;
+    }
+    for (let g = 0; g < parts; g++) {
+      groups[g]! |= 1 << lines[i]!;
+      walk(i + 1);
+      groups[g]! &= ~(1 << lines[i]!);
     }
   };
-  walk(from, []);
-  return result;
+  walk(0);
+  assignMemo.set(key, out);
+  return out;
+}
+const lowestBit = (m: Mask) => m & -m;
+
+/**
+ * 候補の組み合わせ（各リストから1つずつ）を、安い順に最大 k 個。リストはどれも安い順に並んでいること。
+ * 2つのリストの i 番目と j 番目を組むのは (i+1)(j+1) ≦ k のときだけでよい（それより後ろの組は、
+ * 必ず k 個以上の組に負ける）。maxCost より高い組は作らない
+ */
+function bestCombos<T extends { cost: number }>(lists: T[][], k: number, maxCost: number): { items: T[]; cost: number }[] {
+  // rest[n]：n 番目より後ろのリストを、いちばん安いものだけで埋めたときの合計
+  const rest = lists.map((_, n) => lists.slice(n + 1).reduce((s, l) => s + l[0]!.cost, 0));
+  let acc: { items: T[]; cost: number }[] = [{ items: [], cost: 0 }];
+  for (const [n, list] of lists.entries()) {
+    const next: { items: T[]; cost: number }[] = [];
+    for (let i = 0; i < acc.length; i++) {
+      const a = acc[i]!;
+      for (let j = 0; j < list.length && (i + 1) * (j + 1) <= k; j++) {
+        const x = list[j]!;
+        if (a.cost + x.cost + rest[n]! > maxCost) break;
+        next.push({ items: [...a.items, x], cost: a.cost + x.cost });
+      }
+    }
+    next.sort((a, b) => a.cost - b.cost);
+    acc = next.slice(0, k);
+  }
+  return acc;
 }
 
-type Candidate = Omit<Proposal, "findings" | "score">;
+/** 分岐の部品の下ごしらえ */
+interface BranchDef {
+  part: CatalogPart;
+  target: Target;
+  outs: number[];
+  /** 出口のねじがすべて同じか（組の並べ替えが同じ構成になる） */
+  sameOuts: boolean;
+}
 
-/** 決められた長さまでの並びで、つながる構成をすべて作る */
-function enumerate(
-  input: SolveInput,
-  usable: CatalogPart[],
-  acceptsLine: (i: number) => (t: Thread) => boolean,
-  rules: Catalog["threads"]["rules"],
-  limit: (typeof LIMITS)[number],
-): Candidate[] {
-  const serial = usable.filter((p) => !isBranch(p));
-  const faucetOut = { part: FAUCET_PART, port: FAUCET_PORT };
-  const candidates: Candidate[] = [];
+class TreeBuilder {
+  private readonly memo = new Map<string, Tree[]>();
+  private readonly lbMemo = new Map<number, number>();
+  private uid = 0;
+  private readonly branches: BranchDef[];
+  /** ラインの種類（受け口と、水を出し止めする器具か）。同じ種類のラインは入れ替えても同じ構成になる */
+  private readonly lineType: string[];
 
-  if (input.lines.length === 1) {
-    for (const ch of chains(input.faucet, acceptsLine(0), serial, rules, limit.single)) {
-      const b = new Builder();
-      b.connect(b.chain(faucetOut, ch), lineEndpoint(0));
-      candidates.push({ parts: b.parts, connections: b.connections });
+  constructor(
+    private readonly search: Search,
+    branchParts: CatalogPart[],
+    private readonly input: SolveInput,
+    private readonly lineTargets: Target[],
+    private readonly lineStops: boolean[],
+  ) {
+    const g = search.graph;
+    this.lineType = lineTargets.map((t, i) => `${t.key}|${lineStops[i]}`);
+    this.branches = branchParts
+      // 同時に使うなら切替弁は使えない
+      .filter((p) => p.category === "tee" || !input.simultaneous)
+      .map((part) => {
+        const inS = g.id(inletOf(part).thread);
+        const outs = outletsOf(part).map((o) => g.id(o.thread));
+        const acc = Uint8Array.from(g.threads, (_, a) => g.conn[a * g.n + inS]!);
+        return { part, target: { key: `in:${inS}`, acc }, outs, sameOuts: outs.every((o) => o === outs[0]) };
+      });
+  }
+
+  private pressurized(mask: Mask) {
+    return linesOf(mask).some((i) => this.lineStops[i]);
+  }
+
+  private branchCost(b: BranchDef, pressurized: boolean) {
+    let c = partCost(b.part, pressurized);
+    // 同時に使わないのにチーズで分けると、使わない側にも常に水圧がかかる
+    if (b.part.category === "tee" && !this.input.simultaneous) c += PENALTY.idleBranchPressurized;
+    return c;
+  }
+
+  /** 分け方のうち、試す必要があるものだけ（並べ替え・同じ器具の入れ替えで同じ構成になるものは除く） */
+  private distinctAssignments(b: BranchDef, mask: Mask): Mask[][] {
+    const tried = new Set<string>();
+    return assignments(mask, b.outs.length).filter((groups) => {
+      if (b.sameOuts && groups.some((g, i) => i > 0 && lowestBit(g) < lowestBit(groups[i - 1]!))) return false;
+      const shape = groups.map((g) => linesOf(g).map((i) => this.lineType[i]).sort().join("+")).join("/");
+      if (tried.has(shape)) return false;
+      tried.add(shape);
+      return true;
+    });
+  }
+
+  /**
+   * 形 s の出口から mask のラインすべてに水を届ける、いちばん安い部分構成の値段の見積もり
+   * （本当の値段より高くはならない。分岐を試す順番と打ち切りに使う）
+   */
+  private lb(s: number, mask: Mask): number {
+    const key = s * 64 + mask;
+    const hit = this.lbMemo.get(key);
+    if (hit !== undefined) return hit;
+    const pr = this.pressurized(mask);
+    let best = Infinity;
+    if ((mask & (mask - 1)) === 0) {
+      best = this.search.h(this.lineTargets[Math.log2(mask)]!, pr)[s]!;
+    } else {
+      for (const b of this.branches) best = Math.min(best, this.branchLb(s, mask, b, pr));
     }
-  } else {
-    // 同時に使うなら切替弁は使えない
-    const branches = usable.filter((p) => isBranch(p) && (p.category === "tee" || !input.simultaneous));
-    for (const br of branches) {
-      const [oa, ob] = outletsOf(br);
-      if (!oa || !ob) continue;
-      const pre = chains(input.faucet, (t) => canConnect(t, inletOf(br).thread, rules), serial, rules, limit.pre);
-      if (pre.length === 0) continue;
-      // 出口 a → ライン0, b → ライン1。出口の形が違う分岐に備えて逆向きも試す
-      for (const [toLine0, toLine1] of [[oa, ob], [ob, oa]] as const) {
-        // 長い並びは、短い並びでは届かない枝にだけ使う（もう一方の枝まで長く探すと候補が増えすぎる）
-        const post = (from: Thread, accept: (t: Thread) => boolean) => {
-          let found: CatalogPart[][] = [];
-          for (let max = SHORT_POST; max <= limit.post && found.length === 0; max++) {
-            found = chains(from, accept, serial, rules, max);
-          }
-          return found;
-        };
-        const post0 = post(toLine0.thread, acceptsLine(0));
-        const post1 = post(toLine1.thread, acceptsLine(1));
-        for (const p0 of pre) {
-          for (const c0 of post0) {
-            for (const c1 of post1) {
-              const b = new Builder();
-              const end = b.chain(faucetOut, p0);
-              const bp = b.add(br);
-              b.connect(end, { part: bp.id, port: inletOf(br).id });
-              b.connect(b.chain({ part: bp.id, port: toLine0.id }, c0), lineEndpoint(0));
-              b.connect(b.chain({ part: bp.id, port: toLine1.id }, c1), lineEndpoint(1));
-              candidates.push({ parts: b.parts, connections: b.connections });
+    this.lbMemo.set(key, best);
+    return best;
+  }
+
+  private branchLb(s: number, mask: Mask, b: BranchDef, pr: boolean): number {
+    const toInlet = this.search.h(b.target, pr)[s]!;
+    if (toInlet === Infinity) return Infinity;
+    let rest = Infinity;
+    for (const groups of assignments(mask, b.outs.length)) {
+      let sum = 0;
+      for (let i = 0; i < groups.length && sum < rest; i++) sum += this.lb(b.outs[i]!, groups[i]!);
+      rest = Math.min(rest, sum);
+    }
+    return toInlet + this.branchCost(b, pr) + rest;
+  }
+
+  /**
+   * 形 from の出口から、mask のラインすべてに水を届ける部分構成を、安い順に最大 k 個。
+   * size：上流で最後に分かっている呼び径の順位（-1 は不明）。narrowed：上流ですでに径を絞ったか
+   * （分岐より上流の絞りの減点を、組み立ての段階から見込むため）
+   */
+  build(from: number, mask: Mask, size = -1, narrowed = false, k = K_TREE): Tree[] {
+    const memoKey = `${from}|${mask}|${size}|${narrowed}|${k}`;
+    const hit = this.memo.get(memoKey);
+    if (hit) return hit;
+
+    const pressurized = this.pressurized(mask);
+    const found: Tree[] = [];
+    // 見つけた中で安い k 個の値段。k 個そろったら、k 番目より高いものは残らないので作らない
+    // （同じ値段は並べ方の決まりで順位が決まるので、作っておく）
+    const best: number[] = [];
+    const bound = () => (best.length >= k ? best[k - 1]! : Infinity);
+    const keep = (cost: number) => {
+      let i = best.length;
+      while (i > 0 && best[i - 1]! > cost) i--;
+      best.splice(i, 0, cost);
+      if (best.length > k) best.pop();
+    };
+
+    if ((mask & (mask - 1)) === 0) {
+      const line = Math.log2(mask);
+      for (const c of this.search.chains(from, this.lineTargets[line]!, pressurized)) {
+        found.push({ chain: c.parts, end: { line }, cost: c.cost, sig: `${c.parts.map((p) => p.id).join(">")}>L${line}` });
+      }
+    } else {
+      // 見積もりの安い分岐から試し、見積もりが k 番目より高くなったら打ち切る
+      const order = this.branches
+        .map((b) => ({ b, lb: this.branchLb(from, mask, b, pressurized) }))
+        .filter((x) => x.lb !== Infinity)
+        .sort((x, y) => x.lb - y.lb);
+      for (const { b, lb } of order) {
+        if (lb > bound()) break;
+        const br = b.part;
+        const chains = this.search.chains(from, b.target, pressurized);
+        if (chains.length === 0) continue;
+        const brCost = this.branchCost(b, pressurized);
+        const groupsList = this.distinctAssignments(b, mask);
+
+        // 手前の並びを、通ったあとの径の状態ごとに分ける（状態が同じなら、分岐の先は同じ組み立てでよい）
+        const byState = new Map<string, { pre: Chain[]; size: number; narrowed: boolean }>();
+        for (const c of chains) {
+          const t = trackSize(size, c.parts);
+          const st = { size: t.last, narrowed: narrowed || t.narrows };
+          const key = `${st.size}|${st.narrowed}`;
+          const g = byState.get(key) ?? { pre: [], ...st };
+          g.pre.push(c);
+          byState.set(key, g);
+        }
+        for (const state of byState.values()) {
+          const pre = state.pre;
+          // 分岐より上流で径を絞っている
+          const cost = brCost + (state.narrowed ? PENALTY.restrictionBeforeBranch : 0);
+          const through = trackSize(state.size, [br]);
+          for (const groups of groupsList) {
+            let restLb = 0;
+            for (let i = 0; i < groups.length; i++) restLb += this.lb(b.outs[i]!, groups[i]!);
+            if (pre[0]!.cost + cost + restLb > bound()) continue;
+            const childLists = groups.map((g, i) =>
+              this.build(b.outs[i]!, g, afterBranch(state.size, br, i), state.narrowed || through.narrows),
+            );
+            if (childLists.some((l) => l.length === 0)) continue;
+            const lists: (Chain | Tree)[][] = [pre, ...childLists];
+            for (const combo of bestCombos(lists, k, bound() - cost)) {
+              const p = combo.items[0] as Chain;
+              const children = combo.items.slice(1) as Tree[];
+              keep(combo.cost + cost);
+              found.push({
+                chain: p.parts,
+                end: { branch: br, children },
+                cost: combo.cost + cost,
+                sig: `${p.parts.map((x) => x.id).join(">")}>${br.id}(${children.map((c) => c.uid).join("|")})`,
+              });
             }
           }
         }
       }
     }
+    found.sort((a, b) => a.cost - b.cost || (a.sig < b.sig ? -1 : a.sig > b.sig ? 1 : 0));
+    const seen = new Set<string>();
+    const result = found.filter((t) => !seen.has(t.sig) && seen.add(t.sig)).slice(0, k);
+    for (const t of result) t.uid = this.uid++;
+    this.memo.set(memoKey, result);
+    return result;
   }
-  return candidates;
 }
+
+// ---- 構成にする ------------------------------------------------------------
 
 /** 部品の並びを、ID 付きの構成に組み立てる */
 class Builder {
@@ -172,13 +626,25 @@ class Builder {
     return cur;
   }
 
-  connect(from: { part: string; port: string }, to: { part: string; port: string }) {
-    this.connections.push({ from, to });
+  tree(from: { part: string; port: string }, t: Tree) {
+    const end = this.chain(from, t.chain);
+    if ("line" in t.end) {
+      this.connections.push({ from: end, to: lineEndpoint(t.end.line) });
+      return;
+    }
+    const br = t.end.branch;
+    const bp = this.add(br);
+    this.connections.push({ from: end, to: { part: bp.id, port: inletOf(br).id } });
+    outletsOf(br).forEach((o, i) => this.tree({ part: bp.id, port: o.id }, (t.end as { children: Tree[] }).children[i]!));
   }
 }
 
+type Candidate = Omit<Proposal, "findings" | "score">;
+
+// ---- 入口 ------------------------------------------------------------------
+
 /**
- * 計算結果を覚えておく。入力の組み合わせは十数通りしかないので、同じ Worker で2回目からは計算しない。
+ * 計算結果を覚えておく。入力の組み合わせは限られるので、同じ Worker で2回目からは計算しない。
  * （Workers のメモリ内だけ。KV など課金されうる保存先は使わない）
  */
 const memo = new WeakMap<Catalog, Map<string, SolveResult>>();
@@ -197,34 +663,44 @@ export function solveValidated(input: SolveInput, catalog: Catalog): SolveResult
 
 /** 覚えた結果を使わずに計算する（計算時間のテスト用） */
 export function solveUncached(input: SolveInput, catalog: Catalog): SolveResult {
-  if (input.lines.length > 2) throw new UnsupportedInputError("ラインは2本までに対応しています");
+  if (input.lines.length > MAX_LINES) throw new UnsupportedInputError(`つなぐ先は${MAX_LINES}つまでに対応しています`);
 
   const rules = catalog.threads.rules;
   // 自動弁は手持ちなので、電磁弁は構成に使わない
   const usable = catalog.parts.filter((p) => p.category !== "solenoid_valve");
-  const inlets = input.lines.map((l, i) => {
-    if (l.inlet) checkKnownThread(l.inlet, catalog);
-    const found = lineInlets(input, i, catalog);
-    if (!found) throw new UnsupportedInputError(`つなぐ先「${l.kind}」は一覧（data/devices.yaml）にありません`);
-    return found;
-  });
-  const acceptsLine = (i: number) => (t: Thread) => inlets[i]!.some((inl) => canConnect(t, inl, rules));
+  const serial = usable.filter((p) => !isBranch(p) && outletsOf(p).length === 1);
+  const branchParts = usable.filter(isBranch);
   checkKnownThread(input.faucet, catalog);
+  const graph = new Graph([input.faucet, ...usable.flatMap((p) => p.ports.map((x) => x.thread))], rules);
+  const targets: Target[] = input.lines.map((l, i) => {
+    if (l.inlet) checkKnownThread(l.inlet, catalog);
+    const inlets = lineInlets(input, i, catalog);
+    if (!inlets) throw new UnsupportedInputError(`つなぐ先「${l.kind}」は一覧（data/devices.yaml）にありません`);
+    return { key: `line:${inlets.map(threadKey).join("|")}`, acc: graph.accepting((t) => inlets.some((inl) => canConnect(t, inl, rules))) };
+  });
 
-  let candidates: Candidate[] = [];
-  for (const limit of LIMITS) {
-    candidates = enumerate(input, usable, acceptsLine, rules, limit);
-    if (candidates.length > 0) break;
-  }
-
+  const search = new Search(graph, serial);
+  const stops = input.lines.map((l) => stopsFlow(l.kind, catalog));
+  const trees = new TreeBuilder(search, branchParts, input, targets, stops).build(
+    graph.id(input.faucet),
+    (1 << input.lines.length) - 1,
+    -1,
+    false,
+    K_ROOT,
+  );
+  const candidates: Candidate[] = trees.map((t) => {
+    const b = new Builder();
+    b.tree({ part: FAUCET_PART, port: FAUCET_PORT }, t);
+    return { parts: b.parts, connections: b.connections };
+  });
   if (candidates.length === 0) throw new UnsupportedInputError("この前提でつながる構成が見つかりませんでした");
 
   // 構成は自分で組み立てたので、つながるかの検査（checkStructure）は省く
   const scored = candidates.map((c) => {
     const r = lint(c, input, catalog, { trusted: true });
-    return { ...c, findings: r.findings, score: r.score };
+    return { ...c, findings: r.findings, score: r.score, penalty: r.penalty };
   });
-  // 点数の高い順。同点なら部品の少ない順、ねじ込みの少ない順（ワンタッチは工具もテープも要らない）、
+  // 減点の少ない順（点数の高い順）。同点なら部品の少ない順、ねじ込みの少ない順（ワンタッチは工具もテープも要らない）、
   // 最後に部品 ID の並び（コード順）で決める（結果を毎回同じにする）。比べる値は先に1回だけ作る
   const keyed = scored.map((p) => ({
     p,
@@ -234,7 +710,7 @@ export function solveUncached(input: SolveInput, catalog: Catalog): SolveResult 
   const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
   keyed.sort(
     (a, b) =>
-      b.p.score - a.p.score ||
+      a.p.penalty - b.p.penalty ||
       a.p.parts.length - b.p.parts.length ||
       a.threaded - b.threaded ||
       cmp(a.sig, b.sig),
@@ -247,7 +723,8 @@ export function solveUncached(input: SolveInput, catalog: Catalog): SolveResult 
     const k = [...p.parts.map((x) => x.partRef)].sort().join(",");
     if (seen.has(k)) continue;
     seen.add(k);
-    proposals.push(p);
+    const { penalty: _, ...proposal } = p;
+    proposals.push(proposal);
     if (proposals.length >= MAX_PROPOSALS) break;
   }
   return { proposals };

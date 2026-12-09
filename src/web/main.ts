@@ -11,7 +11,7 @@ import { deviceOptionsHtml, esc, faucetOptionsHtml, resultHtml } from "./view.js
 const DEFAULT_FAUCET = "swivel_w26";
 const DEFAULT_DEVICES = ["auto_valve", "sprinkler_hose"];
 /** 今の計算が扱えるつなぐ先の数 */
-const MAX_LINES = 2;
+const MAX_LINES = 3;
 const catalog: Catalog = data;
 
 const form = document.querySelector<HTMLFormElement>("#conditions")!;
