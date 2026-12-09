@@ -5,13 +5,14 @@ import { parse as parseYaml } from "yaml";
 import type { Port } from "../schema.js";
 import { canConnect } from "./compat.js";
 import { genericParts } from "./generic.js";
-import { type Catalog, type CatalogPart, DevicesFile, FaucetsFile, PartsFile, ThreadsFile } from "./schema.js";
+import { type Catalog, type CatalogPart, DevicesFile, EvidenceFile, FaucetsFile, PartsFile, ThreadsFile } from "./schema.js";
 
 export interface CatalogSources {
   threads: string;
   parts: string;
   devices: string;
   faucets: string;
+  evidence: string;
 }
 
 export class CatalogError extends Error {
@@ -33,10 +34,18 @@ export function parseCatalog(src: CatalogSources): Catalog {
   const parts = read("parts.yaml", src.parts, PartsFile);
   const devices = read("devices.yaml", src.devices, DevicesFile);
   const faucets = read("faucets.yaml", src.faucets, FaucetsFile);
-  if (!threads || !parts || !devices || !faucets) throw new CatalogError(problems);
+  const evidence = read("evidence.yaml", src.evidence, EvidenceFile);
+  if (!threads || !parts || !devices || !faucets || !evidence) throw new CatalogError(problems);
 
   // 一覧の部品のあとに、自動で用意した変換ジョイントの型を足す（どちらも同じ検査を通す）
   const all = [...parts.parts, ...genericParts(threads, parts.parts)];
+  // 市販品の裏付けを、部品に付ける
+  const byId = new Map(all.map((p) => [p.id, p]));
+  for (const e of evidence.evidence) {
+    const p = byId.get(e.part);
+    if (p) p.evidence = [...p.evidence, e]; // 既定値の配列を共有しないよう、作り直す
+    else problems.push(`evidence.yaml: 部品 ${e.part} がない（自動で用意した型の ID は読み込み時に決まる）`);
+  }
   const catalog: Catalog = { threads, parts: all, devices: devices.devices, faucets: faucets.faucets };
   problems.push(...checkCatalog(catalog));
   if (problems.length > 0) throw new CatalogError(problems);

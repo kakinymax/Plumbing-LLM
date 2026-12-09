@@ -9,6 +9,7 @@ import { Connection, type Part, type Proposal, SolveInput } from "../schema.js";
 import { solve, UnsupportedInputError } from "../solver.js";
 import { pressureNotes } from "../pressure.js";
 import { usageNotes } from "../usage.js";
+import { isConfirmed } from "../catalog/confirmed.js";
 
 const UNCONFIRMED = "市販品は未確認（ねじの規格の組み合わせから自動で用意した形）";
 
@@ -24,7 +25,10 @@ const describePart = (c: CatalogPart) => ({
   category: c.category,
   ports: c.ports.map((p) => ({ id: p.id, direction: p.direction, ...p.thread })),
   pressure: c.pressure ?? "規格で耐圧が決まらない部品です。商品を選ぶときに、メーカーの仕様で耐圧を確かめてください",
-  ...(c.origin === "generated" ? { unconfirmed: UNCONFIRMED } : {}),
+  ...(isConfirmed(c) ? {} : { unconfirmed: UNCONFIRMED }),
+  ...(c.evidence.length > 0
+    ? { evidence: c.evidence.map((e) => ({ maker: e.maker, product: e.product, url: e.url, quote: e.quote, checked: e.checked })) }
+    : {}),
   traits: c.traits,
   ...(c.note ? { note: c.note } : {}),
 });
@@ -40,8 +44,15 @@ function present(p: Proposal, catalog: Catalog, input: Pick<SolveInput, "lines">
       id: x.id,
       partRef: x.partRef,
       name: ref.get(x.partRef)?.name ?? x.partRef,
-      ...(ref.get(x.partRef)?.origin === "generated" ? { unconfirmed: true } : {}),
+      ...(() => {
+        const c = ref.get(x.partRef);
+        return c && !isConfirmed(c) ? { unconfirmed: true } : {};
+      })(),
     })),
+    allConfirmed: p.parts.every((x) => {
+      const c = ref.get(x.partRef);
+      return c === undefined || isConfirmed(c);
+    }),
     connections: p.connections.map((c) => `${c.from.part}.${c.from.port} → ${c.to.part}.${c.to.port}`),
     findings: p.findings,
     usage: usageNotes(p, input, catalog),
@@ -63,7 +74,7 @@ export function createServer(catalog: Catalog): McpServer {
         "score は 100 − penalty（減点の合計）で、0 点が下限です。0 点の案どうしは penalty の少ない方が良い案です。",
         "使い方の注意は、結果の usage にあるものだけを伝えてください。蛇口を閉める・弁を閉じるなど、道具にない使い方の助言を自分で付け足さないでください。",
         "部品は抽象部品です。具体的な品番を探すのは利用者の依頼があるときだけにしてください。",
-        "部品のうち unconfirmed: true のものは、ねじの規格の組み合わせから道具が自動で用意した形で、同じ形の商品が売られているかは確かめていません。品番を探して見つからなければ、似た商品を無理に当てはめず、そう伝えて次の案を探してください。ねじの規格が部品と合うことをメーカーのページで確かめられない商品は勧めないでください。",
+        "部品のうち unconfirmed: true のものは、ねじの規格の組み合わせから道具が自動で用意した形で、同じ形の商品が売られているかは確かめていません。品番を探して見つからなければ、似た商品を無理に当てはめず、そう伝えて次の案を探してください。どの案にも未確認の部品が入るときは、最後に、確認済みの部品だけで組んだ案（allConfirmed: true）を1つ足してあります。ねじの規格が部品と合うことをメーカーのページで確かめられない商品は勧めないでください。",
         "品番を探したら、メーカーが書いている用途や使用上の注意（屋外散水用、食器洗い機には使わない、など）も確かめて伝えてください。",
         "耐圧は商品ごとに違うので、道具は値を決めません。結果の pressure にある確かめ方を伝えてください。品番を探すときは、見つけた商品の耐圧をメーカーの仕様で確かめ、規格の名前が示された部品はその規格の品かを確かめてください。耐圧の値を推測で書かないでください。",
       ].join("\n"),

@@ -5,6 +5,7 @@ import { canConnect } from "./catalog/compat.js";
 import type { Catalog, CatalogPart } from "./catalog/schema.js";
 import { FAUCET_PART } from "./constants.js";
 import type { LintFinding, Part, PressureCheck, Proposal, SolveInput, Thread } from "./schema.js";
+import { isConfirmed } from "./catalog/confirmed.js";
 
 /**
  * 減点の重み。点数は 100 − 減点の合計。
@@ -138,7 +139,7 @@ function findReplaceable(path: Step[], catalog: Catalog): { steps: Step[]; with:
       const outT = portThread(last.part, last.outPort);
       const single = catalog.parts.find((c) => {
         // 弁（電磁弁を含む）や、弱点のある部品、市販品が未確認の型は置き換え先として勧めない
-        if (c.origin === "generated") return false;
+        if (!isConfirmed(c)) return false;
         if (c.category.endsWith("_valve") || c.traits.includes("rotating") || c.traits.includes("barb_band")) return false;
         const ci = c.ports.filter((x) => x.direction === "inlet");
         const co = c.ports.filter((x) => x.direction === "outlet");

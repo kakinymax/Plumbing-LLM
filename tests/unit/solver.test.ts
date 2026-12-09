@@ -105,6 +105,8 @@ describe("出口の太さが違う分岐", () => {
       ],
       pressure: null,
       traits: [],
+      origin: "listed",
+      evidence: [],
     } as const;
     return { ...catalog, parts: [...catalog.parts.filter((p) => !["tee_g34", "dv_g34"].includes(p.id)), tee] } as typeof catalog;
   };

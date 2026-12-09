@@ -101,4 +101,11 @@ describe("つなぐ先と蛇口の一覧", () => {
     c.devices[0]!.inlets = [{ standard: "R", gender: "female", nominalSize: "1/8" }];
     expect(checkCatalog(c).join("\n")).toMatch(/につながる出口を持つ部品がない/);
   });
+
+  it("裏付け（evidence.yaml）は、ある部品を指し、メーカーの資料の文言を持つ", () => {
+    const c = loadCatalog();
+    const withEvidence = c.parts.filter((p) => p.evidence.length > 0);
+    expect(withEvidence.length).toBeGreaterThan(0);
+    for (const p of withEvidence) for (const e of p.evidence) expect(e.part).toBe(p.id);
+  });
 });
