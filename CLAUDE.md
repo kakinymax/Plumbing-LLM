@@ -11,7 +11,7 @@
 - 対象は蛇口の吐水口より下流だけ。給水装置側の構成は出さない
 - EC サイトのスクレイピングや価格の自動取得はしない（規約のため）
 - 公開しても従量課金が起きない構成にする。Cloudflare は無料プランでカード未登録のまま使い、上限を超えたら止まるだけにする。有料のサービスや、超過分が課金される設定は使わない（利用者が思わぬ請求を避けたいため）
-- そのため 1 回の計算は Workers 無料枠の CPU 10ms に収める。ソルバーを変えたら `tests/unit/solver.test.ts` の計算時間のテストで確かめる
+- そのため 1 回の計算は Workers 無料枠の CPU 10ms に収める。ソルバーを変えたら `tests/unit/solver.test.ts` の計算時間のテストで確かめる（部品を数百点に増やした試験用の一覧 `tests/unit/support/large-catalog.ts` でも測る）
 
 ## 技術
 
@@ -37,7 +37,7 @@ MCP サーバーは `src/mcp/server.ts`（ツール4つ）、Workers の入口�
 
 部品データは `data/threads.yaml`（規格とつながる組み合わせ）、`data/parts.yaml`（抽象部品）、`data/devices.yaml`（つなぐ先の器具と受け口。入力の `lines[].kind` はこの id）、`data/faucets.yaml`（起点の蛇口と見分け方）。画面と MCP の選択肢はこの2つから作る。形は `src/catalog/schema.ts`、ファイルをまたいだ検査は `src/catalog/parse.ts`。
 
-合格テストはソルバーの採点を信用せず、構成の形だけで判定する（`tests/acceptance/helpers.ts`）。ソルバーの入出力は `src/schema.ts`、経路探索は `src/solver.ts`、無駄チェックと採点（減点の重み `PENALTY`）は `src/lint.ts`。
+合格テストはソルバーの採点を信用せず、構成の形だけで判定する（`tests/acceptance/helpers.ts`）。ソルバーの入出力は `src/schema.ts`、経路探索は `src/solve-core.ts`（ねじの形をたどる最短経路の探索。入力の検査は `src/solver.ts`）、無駄チェックと採点（減点の重み `PENALTY`）は `src/lint.ts`。
 
 ## 人間を呼ぶとき
 

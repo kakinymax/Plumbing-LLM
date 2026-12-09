@@ -132,7 +132,7 @@ export function scoreTableHtml(p: Proposal): string {
   const rows = scoreRows(p)
     .map((r) => `<tr><td>${esc(r.label)}</td><td class="num">−${r.penalty}</td></tr>`)
     .join("");
-  return `<table class="score"><thead><tr><th>減点の理由</th><th class="num">点</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td>点数（100 − 減点）</td><td class="num">${p.score}</td></tr></tfoot></table>`;
+  return `<table class="score"><thead><tr><th>減点の理由</th><th class="num">点</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td>点数（100 − 減点。0 点が下限）</td><td class="num">${p.score}</td></tr></tfoot></table>`;
 }
 
 // ---- 全体 ------------------------------------------------------------------

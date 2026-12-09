@@ -73,7 +73,7 @@ export function createServer(catalog: Catalog): McpServer {
           },
           {
             field: "lines",
-            ask: "蛇口の先に何をつなぎますか？（1つか2つ）",
+            ask: "蛇口の先に何をつなぎますか？（1〜3つ。同じものを2つでもよい）",
             options: catalog.devices.map((d) => ({ label: d.name, value: { kind: d.id }, ...(d.note ? { note: d.note } : {}) })),
             note: "器具は手持ちのものをつなぐ前提で、器具そのものは構成に含めません。",
           },
@@ -85,7 +85,7 @@ export function createServer(catalog: Catalog): McpServer {
           },
           {
             field: "simultaneous",
-            ask: "2つを同時に使いますか？（つなぐものが1つなら不要）",
+            ask: "つないだものを同時に使いますか？（つなぐものが1つなら不要）",
             options: [
               { label: "同時に使う", value: true },
               { label: "同時には使わない", value: false },
