@@ -22,8 +22,12 @@ describe("view", () => {
     const best = solve(A, catalog).proposals[0]!;
     const tree = toTree(best);
     expect(tree.id).toBe("faucet");
-    const branch = tree.children[0]!.children[0]!;
-    expect(branch.children.map((c) => c.id).sort()).toEqual(["line:0", "line:1"]);
+    // 1番目の部品が切替コック（分岐）で、2つの出口の先にそれぞれのつなぐ先がある
+    type Node = ReturnType<typeof toTree>;
+    const lines = (n: Node): string[] => (n.id.startsWith("line:") ? [n.id] : n.children.flatMap(lines));
+    const branch = tree.children[0]!;
+    expect(branch.children).toHaveLength(2);
+    expect(branch.children.map((c) => lines(c)).flat().sort()).toEqual(["line:0", "line:1"]);
   });
 
   it("採点表の減点の合計は penalty で、点数は 100 − 合計（0 点が下限）", () => {
@@ -65,7 +69,7 @@ describe("view", () => {
   it("結果にはおすすめの構成と、ほかの案が出る", () => {
     const html = resultHtml(solve(A, catalog).proposals, catalog, A);
     expect(html).toContain("おすすめの構成");
-    expect(html).toContain("ワンタッチ切替分岐");
+    expect(html).toContain("切替コック");
     expect(html).toContain("ほかの案");
   });
 });

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { loadCatalog } from "../../src/catalog/node.js";
 import { InvalidConfigError, lint } from "../../src/lint.js";
-import type { Proposal, SolveInput } from "../../src/schema.js";
+import type { Part, Proposal, SolveInput } from "../../src/schema.js";
 import { solve, solveUncached, UnsupportedInputError } from "../../src/solver.js";
 import { QUICK_BRAND_NOTE, usageNotes } from "../../src/usage.js";
 import { largeCatalog } from "./support/large-catalog.js";
@@ -177,8 +177,8 @@ describe("自動弁の入口を指定する", () => {
   it("指定しなければ散水用のタイマー弁として計算する（今までと同じ）", () => {
     const withInlet: SolveInput = { faucet, lines: [{ kind: "auto_valve", inlet: rc14 }], simultaneous: false };
     const without: SolveInput = { faucet, lines: [{ kind: "auto_valve" }], simultaneous: false };
-    expect(refs(solve(without, catalog).proposals[0]!)).toEqual(["fc_w26_quick"]);
-    expect(refs(solve(withInlet, catalog).proposals[0]!)).not.toEqual(["fc_w26_quick"]);
+    expect(refs(solve(without, catalog).proposals[0]!)).toEqual(["fc_w26_g34"]);
+    expect(refs(solve(withInlet, catalog).proposals[0]!)).not.toEqual(["fc_w26_g34"]);
   });
 
   it("ソルバーの案は、つながるかの検査を省かなくても通る（検査を省いてよい根拠）", () => {
@@ -321,10 +321,12 @@ describe("lint", () => {
     expect(r.pressureChecks[0]).toMatchObject({ pressurized: false, standard: null });
   });
 
-  it("水を出し止めする器具までの部品は、常に水圧がかかる区間として返す", () => {
+  it("水を出し止めする器具までの部品は常に水圧がかかる区間、切替弁の反対側はかからない区間として返す", () => {
     const top = solve(two(false), catalog).proposals[0]!;
     expect(top.pressureChecks.map((c) => c.partId)).toEqual(top.parts.map((x) => x.id));
-    expect(top.pressureChecks.every((c) => c.pressurized)).toBe(true);
+    const pr = new Map(top.pressureChecks.map((c) => [top.parts.find((x) => x.id === c.partId)!.partRef, c.pressurized]));
+    expect(pr.get("dv_w26_g12")).toBe(true);
+    expect(pr.get("fc_w26_quick")).toBe(false);
   });
 
   it("ねじが合わない構成は検査を断る（G1/2 おねじを散水ホースに直結）", () => {
@@ -358,29 +360,87 @@ describe("lint", () => {
     expect(r.findings.filter((f) => f.code === "replaceable_sequence")).toHaveLength(1);
   });
 
-  it("自動弁があってチーズで分けたら、ホース側の枝も常に水圧がかかる区間として見る", () => {
-    const top = solve(two(true), catalog).proposals[0]!;
-    const tee = top.parts.find((x) => x.category === "tee")!;
-    // ホース側（line:1）につながる出口に、差し込み＋バンドのホースコネクターを挟む
-    const conn = top.connections.find((c) => c.to.part === "line:1")!;
-    const hc = catalog.parts.find((x) => x.id === "hc_quick_barb15")!;
-    const parts = [...top.parts, { id: "hc", partRef: hc.id, category: hc.category, ports: hc.ports }];
-    const connections = top.connections
-      .filter((c) => c !== conn)
-      .concat([
-        { from: conn.from, to: { part: "hc", port: "in" } },
-        { from: { part: "hc", port: "out" }, to: { part: "line:1", port: "inlet" } },
-      ]);
-    expect(tee).toBeDefined();
-    const r = lint({ parts, connections }, two(true), catalog);
-    expect(r.findings.map((f) => f.code)).toContain("barb_band_under_pressure");
+  /** 部品の ID を並べた木から構成を作る（[部品, 出口ごとの子]） */
+  type T = string | [string, ...T[]];
+  const build = (root: T): Pick<Proposal, "parts" | "connections"> => {
+    const parts: Part[] = [];
+    const connections: Proposal["connections"] = [];
+    const walk = (t: T, from: { part: string; port: string }) => {
+      if (typeof t === "string") return void connections.push({ from, to: { part: t, port: "inlet" } });
+      const c = catalog.parts.find((x) => x.id === t[0])!;
+      const id = `p${parts.length + 1}`;
+      parts.push({ id, partRef: c.id, category: c.category, ports: c.ports });
+      connections.push({ from, to: { part: id, port: c.ports.find((x) => x.direction === "inlet")!.id } });
+      c.ports.filter((x) => x.direction === "outlet").forEach((o, i) => walk(t[i + 1]!, { part: id, port: o.id }));
+    };
+    walk(root, { part: "faucet", port: "outlet" });
+    return { parts, connections };
+  };
+
+  it("常に水圧がかかる区間のワンタッチ・差し込みは、ねじでつなぐよう指摘する", () => {
+    // 自動弁までをワンタッチでつないだ構成（2026-12-10 の決定より前の、ソルバーの1番目の案）
+    const r = lint(build(["fc_w26_quick", ["dv_quick", "line:0", "line:1"]]), two(false), catalog);
+    const found = r.findings.filter((f) => f.code === "push_fit_under_pressure");
+    expect(found.length).toBeGreaterThan(0);
+    expect(found[0]!.message).toMatch(/ねじでつないで/);
+  });
+
+  it("自動弁があってチーズで分けたら、ホース側の枝も手で開け閉めする弁までは常に水圧がかかる区間として見る", () => {
+    const g12: SolveInput = { ...two(true), faucet: { standard: "G", gender: "male", nominalSize: "1/2" } };
+    // チーズの先のホース側に、すぐワンタッチ
+    const direct = lint(build(["tee_g12", ["g_rd_g12f_g34m", "line:0"], ["ad_g12_quick", "line:1"]]), g12, catalog);
+    expect(direct.findings.map((f) => f.code)).toContain("push_fit_under_pressure");
+    // ボールバルブを通ってから差し込み：弁より先は、開けたときだけ水圧がかかる
+    const valved = lint(build(["tee_g12", ["g_rd_g12f_g34m", "line:0"], ["ad_g12_r12", ["sv_rc12", ["g_hb_r12m_barb15m", "line:1"]]]]), g12, catalog);
+    expect(valved.findings.map((f) => f.code)).not.toContain("push_fit_under_pressure");
+    expect(valved.findings.map((f) => f.code)).not.toContain("barb_band_under_pressure");
   });
 });
 
 describe("solve のいろいろな入力", () => {
-  it("自動弁だけなら、ねじ式よりワンタッチの蛇口ニップルを先に出す", () => {
+  it("自動弁だけなら、常に水圧がかかるので、ワンタッチではなくねじの蛇口継手を出す", () => {
     const av: SolveInput = { faucet, lines: [{ kind: "auto_valve" }], simultaneous: false };
-    expect(refs(solve(av, catalog).proposals[0]!)).toEqual(["fc_w26_quick"]);
+    expect(refs(solve(av, catalog).proposals[0]!)).toEqual(["fc_w26_g34"]);
+  });
+
+  it("散水ホースだけなら、常には水圧がかからないので、ワンタッチの蛇口ニップルを出す", () => {
+    expect(refs(solve(hoseOnly, catalog).proposals[0]!)).toEqual(["fc_w26_quick"]);
+  });
+
+  it("どの案も、常に水圧がかかる区間をワンタッチ・差し込みでつながない", () => {
+    const faucets = [faucet, { standard: "G", gender: "male", nominalSize: "1/2" } as const, { standard: "G", gender: "male", nominalSize: "3/4" } as const];
+    const lineSets: SolveInput["lines"][] = [
+      [{ kind: "auto_valve" }, { kind: "sprinkler_hose" }],
+      [{ kind: "solenoid_rc14" }, { kind: "sprinkler_hose" }, { kind: "sprinkler_hose" }],
+      [{ kind: "auto_valve" }, { kind: "solenoid_rc14" }],
+    ];
+    for (const f of faucets) {
+      for (const lines of lineSets) {
+        for (const simultaneous of [false, true]) {
+          const input: SolveInput = { faucet: f, lines, simultaneous };
+          for (const p of solve(input, catalog).proposals) {
+            expect(p.findings.map((x) => x.code)).not.toContain("push_fit_under_pressure");
+          }
+        }
+      }
+    }
+  });
+
+  it("チーズで分けたホース側は、手で開け閉めする弁を通してからワンタッチ・差し込みにつなぐ（弁の前の並びが探索の枠を埋めても取り逃さない）", () => {
+    const input: SolveInput = { faucet: { standard: "G", gender: "male", nominalSize: "3/4" }, lines: [{ kind: "auto_valve" }, { kind: "sprinkler_hose" }], simultaneous: true };
+    const best = solve(input, catalog).proposals[0]!;
+    expect(refs(best)).toContain("tee_g34");
+    expect(best.parts.some((x) => x.category === "shutoff_valve")).toBe(true);
+    expect(codes(best)).not.toContain("restriction_before_branch");
+  });
+
+  it("水を出し止めする器具の受け口がワンタッチだけなら、組めない理由を返す", () => {
+    const input: SolveInput = {
+      faucet,
+      lines: [{ name: "散水タイマー", inlet: { standard: "hose_quick", gender: "female", nominalSize: "std" }, stopsFlow: true }],
+      simultaneous: false,
+    };
+    expect(() => solve(input, catalog)).toThrow(/ねじだけでつなぐ構成が見つかりませんでした.*散水タイマー」の受け口がワンタッチ/);
   });
 
   it("同じ種類のラインを2本でも解ける", () => {

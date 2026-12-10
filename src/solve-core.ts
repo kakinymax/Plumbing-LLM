@@ -38,6 +38,18 @@ const outletsOf = (p: CatalogPart) => p.ports.filter((x) => x.direction === "out
 const isBranch = (p: CatalogPart) => p.category === "tee" || p.category === "diverter_valve";
 const isValve = (p: CatalogPart) => p.category.endsWith("_valve");
 const threadKey = (t: Thread) => `${t.standard}/${t.gender}/${t.nominalSize}`;
+/** ワンタッチや差し込みのつなぎ目。常に水圧がかかる区間には使わない（2026-12-10 利用者の決定） */
+export const isPushFit = (t: Thread) => t.standard === "hose_quick" || t.standard === "hose_barb";
+/** 手で開け閉めする弁（止水栓・切替弁）。水を出し止めする器具へ向かわない枝では、ここより先は常には水圧がかからない */
+const isManualValve = (p: CatalogPart) => p.traits.includes("manual_valve");
+
+/**
+ * 枝の探し方。
+ * 0：常には水圧がかからない。
+ * 1：常に水圧がかかる（水を出し止めする器具へ向かう枝）。ワンタッチ・差し込みは使えない。
+ * 2：常に水圧がかかるが、手で開け閉めする弁を通ったら、その先はかからない（チーズで分けた、器具へ向かわない枝）
+ */
+type Mode = 0 | 1 | 2;
 
 export class UnsupportedInputError extends Error {}
 
@@ -212,6 +224,8 @@ interface Label {
   /** 最後の部品（直列の部品の番号）。起点は -1 */
   p: number;
   len: number;
+  /** 今いる出口のつなぎ目に、常に水圧がかかるか */
+  pr: boolean;
 }
 
 /** 1回の計算の間だけ使う、直列の部品の下ごしらえと覚え書き */
@@ -219,6 +233,10 @@ class Search {
   private readonly pIn: Int32Array;
   private readonly pOut: Int32Array;
   private readonly valve: Uint8Array;
+  /** 手で開け閉めする弁か */
+  private readonly release: Uint8Array;
+  /** 形ごとに、ワンタッチ・差し込みか */
+  private readonly push: Uint8Array;
   /** cost[0]：普通の区間、cost[1]：常に水圧がかかる区間 */
   private readonly cost: [Float64Array, Float64Array];
   /** next[形]：その形の出口につなげる直列の部品 */
@@ -237,6 +255,8 @@ class Search {
     this.pIn = Int32Array.from(serial, (p) => graph.id(inletOf(p).thread));
     this.pOut = Int32Array.from(serial, (p) => graph.id(outletsOf(p)[0]!.thread));
     this.valve = Uint8Array.from(serial, (p) => (isValve(p) ? 1 : 0));
+    this.release = Uint8Array.from(serial, (p) => (isManualValve(p) ? 1 : 0));
+    this.push = Uint8Array.from(graph.threads, (t) => (isPushFit(t) ? 1 : 0));
     this.cost = [Float64Array.from(serial, (p) => partCost(p, false)), Float64Array.from(serial, (p) => partCost(p, true))];
     this.next = Array.from({ length: n }, (_, a) => {
       const list: number[] = [];
@@ -250,18 +270,24 @@ class Search {
    * 各ねじの形から行き先までの、いちばん安い並びの値段（途中で同じ部品を使わない・無駄がない、
    * という条件は外して数える）。本当の値段より高くはならないので、探索の見積もりに使える
    */
-  h(target: Target, pressurized: boolean): Float64Array {
-    const key = `${target.key}|${pressurized}`;
+  h(target: Target, mode: Mode): Float64Array {
+    const key = `${target.key}|${mode}`;
     let dist = this.hMemo.get(key);
     if (dist) return dist;
     const n = this.graph.n;
-    const cost = this.cost[pressurized ? 1 : 0];
-    dist = Float64Array.from(target.acc, (a) => (a ? 0 : Infinity));
+    const cost = this.cost[mode === 0 ? 0 : 1];
+    const push = this.push;
+    // 弁を通れば水圧がかからなくなる枝（mode 2）は、弁から先を mode 0 の値段で数える
+    const after = mode === 2 ? this.h(target, 0) : undefined;
+    dist = Float64Array.from(target.acc, (a, i) => (a && !(mode && push[i]) ? 0 : Infinity));
     for (let round = 0; round < MAX_CHAIN; round++) {
       let changed = false;
       for (let a = 0; a < n; a++) {
+        if (mode && push[a]) continue;
         for (const p of this.next[a]!) {
-          const d = cost[p]! + dist[this.pOut[p]!]!;
+          const released = after !== undefined && this.release[p];
+          if (mode && !released && push[this.pOut[p]!]) continue;
+          const d = cost[p]! + (released ? after[this.pOut[p]!]! : dist[this.pOut[p]!]!);
           if (d < dist[a]!) {
             dist[a] = d;
             changed = true;
@@ -313,26 +339,31 @@ class Search {
    * 同じ部品は1つの並びで1回まで。明らかな無駄がある並びは伸ばさない。
    * 起点ごとに1回だけ探し、行き先ごとの並びはここから選ぶ。
    */
-  private reach(from: number, pressurized: boolean): Label[][] {
-    const memoKey = from * 2 + (pressurized ? 1 : 0);
+  private reach(from: number, mode: Mode): Label[][] {
+    const memoKey = from * 3 + mode;
     const hit = this.reachMemo.get(memoKey);
     if (hit) return hit;
     const n = this.graph.n;
-    const cost = this.cost[pressurized ? 1 : 0];
     const kept: Label[][] = Array.from({ length: n }, () => []);
+    // 残す数は、形ごと・水圧がかかるかどうかごとに数える（弁を通る前の並びが枠を埋めて、通ったあとの並びを捨てないように）
+    const count = new Int32Array(n * 2);
+    const slot = (s: number, pr: boolean) => s * 2 + (pr ? 1 : 0);
     const heap = new Heap<Label>();
-    heap.push(0, { s: from, g: 0, parent: null, p: -1, len: 0 });
+    // 常に水圧がかかる出口がワンタッチ・差し込みなら、そこから先はつなげない
+    if (!(mode && this.push[from])) heap.push(0, { s: from, g: 0, parent: null, p: -1, len: 0, pr: mode !== 0 });
     while (heap.size > 0) {
       const cur = heap.pop()!;
-      const at = kept[cur.s]!;
-      if (at.length >= K_CHAIN) continue;
-      at.push(cur);
+      if (count[slot(cur.s, cur.pr)]! >= K_CHAIN) continue;
+      count[slot(cur.s, cur.pr)]!++;
+      kept[cur.s]!.push(cur);
       if (cur.len >= MAX_CHAIN) continue;
       for (const p of this.next[cur.s]!) {
-        if (kept[this.pOut[p]!]!.length >= K_CHAIN) continue;
+        const pr = cur.pr && !(mode === 2 && this.release[p]);
+        if (count[slot(this.pOut[p]!, pr)]! >= K_CHAIN) continue;
         if (Search.uses(cur, p) || !this.canAppend(cur, p)) continue;
-        const g = cur.g + cost[p]!;
-        heap.push(g, { s: this.pOut[p]!, g, parent: cur, p, len: cur.len + 1 });
+        if (pr && this.push[this.pOut[p]!]) continue;
+        const g = cur.g + this.cost[cur.pr ? 1 : 0][p]!;
+        heap.push(g, { s: this.pOut[p]!, g, parent: cur, p, len: cur.len + 1, pr });
       }
     }
     this.reachMemo.set(memoKey, kept);
@@ -340,15 +371,15 @@ class Search {
   }
 
   /** 形 from の出口から target の入口までの並びを、安い順に最大 K_CHAIN 本返す */
-  chains(from: number, target: Target, pressurized: boolean): Chain[] {
-    const memoKey = `${from}|${target.key}|${pressurized}`;
+  chains(from: number, target: Target, mode: Mode): Chain[] {
+    const memoKey = `${from}|${target.key}|${mode}`;
     const hit = this.chainMemo.get(memoKey);
     if (hit) return hit;
     const found: Label[] = [];
-    const kept = this.reach(from, pressurized);
+    const kept = this.reach(from, mode);
     for (let a = 0; a < kept.length; a++) {
       if (!target.acc[a]) continue;
-      for (const l of kept[a]!) if (!this.lastRemovable(l, target)) found.push(l);
+      for (const l of kept[a]!) if (!(l.pr && this.push[a]) && !this.lastRemovable(l, target)) found.push(l);
     }
     // 値段の順。同じ値段なら見つけた順（形の番号、形ごとの順位）のまま
     found.sort((x, y) => x.g - y.g);
@@ -441,7 +472,7 @@ interface BranchDef {
 
 class TreeBuilder {
   private readonly memo = new Map<string, Tree[]>();
-  private readonly lbMemo = new Map<number, number>();
+  private readonly lbMemo = new Map<string, number>();
   private uid = 0;
   private readonly branches: BranchDef[];
   /** ラインの種類（受け口と、水を出し止めする器具か）。同じ種類のラインは入れ替えても同じ構成になる */
@@ -449,9 +480,8 @@ class TreeBuilder {
 
   /**
    * branchParts：使ってよい分岐の部品。
-   * allPressurized：水を出し止めする器具があれば、すべての部品に常に水圧がかかるとして値段を付ける
-   * （チーズを使う構成の数え方。src/lint.ts と同じ）。false なら、その器具へ向かう枝だけに水圧がかかる
-   * （チーズを使わない構成の数え方）
+   * 常に水圧がかかるのは、水を出し止めする器具へ向かう枝と、その枝からチーズで分けた先（手で開け閉めする弁まで）。
+   * 数え方は src/lint.ts の pressurizedParts と同じ
    */
   constructor(
     private readonly search: Search,
@@ -459,7 +489,6 @@ class TreeBuilder {
     private readonly input: SolveInput,
     private readonly lineTargets: Target[],
     private readonly lineStops: boolean[],
-    private readonly allPressurized: boolean,
   ) {
     const g = search.graph;
     this.lineType = lineTargets.map((t, i) => `${t.key}|${lineStops[i]}`);
@@ -471,9 +500,19 @@ class TreeBuilder {
       });
   }
 
-  private pressurized(mask: Mask) {
-    if (this.allPressurized) return this.lineStops.some(Boolean);
-    return linesOf(mask).some((i) => this.lineStops[i]);
+  /** mask のラインを受け持つ部分構成の入口に、常に水圧がかかるか。upP：上流のチーズから水圧が来るか */
+  private pressurized(mask: Mask, upP: boolean) {
+    return upP || linesOf(mask).some((i) => this.lineStops[i]);
+  }
+
+  /** ライン1つへの枝の探し方 */
+  private lineMode(line: number, pressurized: boolean): Mode {
+    return this.lineStops[line] ? 1 : pressurized ? 2 : 0;
+  }
+
+  /** 分岐の出口から先に、上流の水圧が続くか（チーズは続く。切替弁は、選んだ側だけ） */
+  private static childUpP(b: BranchDef, pressurized: boolean) {
+    return b.part.category === "tee" && pressurized;
   }
 
   private branchCost(b: BranchDef, pressurized: boolean) {
@@ -499,14 +538,15 @@ class TreeBuilder {
    * 形 s の出口から mask のラインすべてに水を届ける、いちばん安い部分構成の値段の見積もり
    * （本当の値段より高くはならない。分岐を試す順番と打ち切りに使う）
    */
-  private lb(s: number, mask: Mask): number {
-    const key = s * 64 + mask;
+  private lb(s: number, mask: Mask, upP: boolean): number {
+    const key = `${s}|${mask}|${upP}`;
     const hit = this.lbMemo.get(key);
     if (hit !== undefined) return hit;
-    const pr = this.pressurized(mask);
+    const pr = this.pressurized(mask, upP);
     let best = Infinity;
     if ((mask & (mask - 1)) === 0) {
-      best = this.search.h(this.lineTargets[Math.log2(mask)]!, pr)[s]!;
+      const line = Math.log2(mask);
+      best = this.search.h(this.lineTargets[line]!, this.lineMode(line, pr))[s]!;
     } else {
       for (const b of this.branches) best = Math.min(best, this.branchLb(s, mask, b, pr));
     }
@@ -515,12 +555,13 @@ class TreeBuilder {
   }
 
   private branchLb(s: number, mask: Mask, b: BranchDef, pr: boolean): number {
-    const toInlet = this.search.h(b.target, pr)[s]!;
+    const toInlet = this.search.h(b.target, pr ? 1 : 0)[s]!;
     if (toInlet === Infinity) return Infinity;
+    const up = TreeBuilder.childUpP(b, pr);
     let rest = Infinity;
     for (const groups of assignments(mask, b.outs.length)) {
       let sum = 0;
-      for (let i = 0; i < groups.length && sum < rest; i++) sum += this.lb(b.outs[i]!, groups[i]!);
+      for (let i = 0; i < groups.length && sum < rest; i++) sum += this.lb(b.outs[i]!, groups[i]!, up);
       rest = Math.min(rest, sum);
     }
     return toInlet + this.branchCost(b, pr) + rest;
@@ -531,12 +572,12 @@ class TreeBuilder {
    * size：上流で最後に分かっている呼び径の順位（-1 は不明）。narrowed：上流ですでに径を絞ったか
    * （分岐より上流の絞りの減点を、組み立ての段階から見込むため）
    */
-  build(from: number, mask: Mask, size = -1, narrowed = false, k = K_TREE): Tree[] {
-    const memoKey = `${from}|${mask}|${size}|${narrowed}|${k}`;
+  build(from: number, mask: Mask, size = -1, narrowed = false, k = K_TREE, upP = false): Tree[] {
+    const memoKey = `${from}|${mask}|${size}|${narrowed}|${k}|${upP}`;
     const hit = this.memo.get(memoKey);
     if (hit) return hit;
 
-    const pressurized = this.pressurized(mask);
+    const pressurized = this.pressurized(mask, upP);
     const found: Tree[] = [];
     // 見つけた中で安い k 個の値段。k 個そろったら、k 番目より高いものは残らないので作らない
     // （同じ値段は並べ方の決まりで順位が決まるので、作っておく）
@@ -551,7 +592,7 @@ class TreeBuilder {
 
     if ((mask & (mask - 1)) === 0) {
       const line = Math.log2(mask);
-      for (const c of this.search.chains(from, this.lineTargets[line]!, pressurized)) {
+      for (const c of this.search.chains(from, this.lineTargets[line]!, this.lineMode(line, pressurized))) {
         found.push({ chain: c.parts, end: { line }, cost: c.cost, sig: `${c.parts.map((p) => p.id).join(">")}>L${line}` });
       }
     } else {
@@ -563,7 +604,9 @@ class TreeBuilder {
       for (const { b, lb } of order) {
         if (lb > bound()) break;
         const br = b.part;
-        const chains = this.search.chains(from, b.target, pressurized);
+        // 分岐までの枝は、弁を通っても水圧が残るとして探す（分岐の先にも水を送るため）
+        const chains = this.search.chains(from, b.target, pressurized ? 1 : 0);
+        const up = TreeBuilder.childUpP(b, pressurized);
         if (chains.length === 0) continue;
         const brCost = this.branchCost(b, pressurized);
         const groupsList = this.distinctAssignments(b, mask);
@@ -586,10 +629,10 @@ class TreeBuilder {
           const through = b.outs.map((_, i) => throughBranch(state.size, br, i));
           for (const groups of groupsList) {
             let restLb = 0;
-            for (let i = 0; i < groups.length; i++) restLb += this.lb(b.outs[i]!, groups[i]!);
+            for (let i = 0; i < groups.length; i++) restLb += this.lb(b.outs[i]!, groups[i]!, up);
             if (pre[0]!.cost + cost + restLb > bound()) continue;
             const childLists = groups.map((g, i) =>
-              this.build(b.outs[i]!, g, through[i]!.last, state.narrowed || through[i]!.narrows),
+              this.build(b.outs[i]!, g, through[i]!.last, state.narrowed || through[i]!.narrows, K_TREE, up),
             );
             if (childLists.some((l) => l.length === 0)) continue;
             const lists: (Chain | Tree)[][] = [pre, ...childLists];
@@ -698,6 +741,24 @@ export function solveUncached(input: SolveInput, catalog: Catalog): SolveResult 
   return result;
 }
 
+/** 構成が見つからなかったときの説明。常に水圧がかかる区間をねじだけで組めないことが多いので、その理由を添える */
+function noRouteMessage(input: SolveInput, catalog: Catalog, stops: boolean[]): string {
+  if (!stops.some(Boolean)) return "この前提でつながる構成が見つかりませんでした";
+  const why: string[] = [];
+  if (isPushFit(input.faucet)) why.push("蛇口の先がねじではありません（ワンタッチや差し込みでしか付けられません）");
+  input.lines.forEach((l, i) => {
+    const inlets = lineInlets(input, i, catalog) ?? [];
+    if (stops[i] && inlets.length > 0 && inlets.every(isPushFit)) {
+      why.push(`「${l.name ?? catalog.devices.find((d) => d.id === l.kind)?.name ?? `つなぐ先${i + 1}`}」の受け口がワンタッチ（差し込み）です`);
+    }
+  });
+  return [
+    "水を出し止めする器具（タイマー・電磁弁など）までを、ねじだけでつなぐ構成が見つかりませんでした。",
+    "器具を使う間は蛇口を開けたままにするので、その区間にはずっと水圧がかかります。そのため、ワンタッチや差し込みでつながない決まりにしています。",
+    ...why,
+  ].join("");
+}
+
 /** 使ってよい部品（parts）だけで計算する */
 function solveWith(input: SolveInput, catalog: Catalog, parts: readonly CatalogPart[], kRoot = K_ROOT): SolveResult {
   const rules = catalog.threads.rules;
@@ -718,30 +779,13 @@ function solveWith(input: SolveInput, catalog: Catalog, parts: readonly CatalogP
   const stops = input.lines.map((l) => stopsFlow(l, catalog));
   // 同時に使うなら切替弁は使えない
   const allowed = branchParts.filter((p) => p.category === "tee" || !input.simultaneous);
-  // 採点では、水を出し止めする器具があってチーズが1つでもあると、すべての部品に常に水圧がかかると数える。
-  // 値段の付け方をそれに合わせるため、チーズを使わない構成と、使う構成（すべて水圧あり）を別々に探す
-  const runs: { branches: CatalogPart[]; allPressurized: boolean }[] =
-    stops.some(Boolean) && input.lines.length > 1
-      ? [
-          { branches: allowed.filter((p) => p.category !== "tee"), allPressurized: false },
-          { branches: allowed, allPressurized: true },
-        ]
-      : [{ branches: allowed, allPressurized: false }];
-  const trees = runs.flatMap((r) =>
-    new TreeBuilder(search, r.branches, input, targets, stops, r.allPressurized).build(
-      graph.id(input.faucet),
-      (1 << input.lines.length) - 1,
-      -1,
-      false,
-      kRoot,
-    ),
-  );
+  const trees = new TreeBuilder(search, allowed, input, targets, stops).build(graph.id(input.faucet), (1 << input.lines.length) - 1, -1, false, kRoot);
   const candidates: Candidate[] = trees.map((t) => {
     const b = new Builder();
     b.tree({ part: FAUCET_PART, port: FAUCET_PORT }, t);
     return { parts: b.parts, connections: b.connections };
   });
-  if (candidates.length === 0) throw new UnsupportedInputError("この前提でつながる構成が見つかりませんでした");
+  if (candidates.length === 0) throw new UnsupportedInputError(noRouteMessage(input, catalog, stops));
 
   // 構成は自分で組み立てたので、つながるかの検査（checkStructure）は省く
   const scored = candidates.map((c) => {
