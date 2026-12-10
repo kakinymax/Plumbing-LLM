@@ -26,6 +26,13 @@ standards:
       ニップル（おす）をコネクター（めす）に差し込む。O リングで止水する。
       ねじと違って共通の規格の形がなく、メーカーは自社の部品どうしの組み合わせで適合を示している。
       この表では1つの形として扱い、メーカーをそろえる注意を結果に付ける（src/usage.ts）。
+  - id: faucet_plain
+    name: 先にねじが無い蛇口の先（横水栓・万能ホーム水栓）
+    sizes: ["14-18"]
+    note: >-
+      先端にねじが無く、つるっとしているか少しふくらんでいる蛇口。数字は先端の外径 mm の範囲。
+      蛇口ニップルをかぶせてバンドで締めて付ける（タカギの適合表で、横水栓・万能ホーム水栓は 14-18mm）。
+      ねじではないので、常に水圧がかかる区間には使えない（2026-12-10 利用者の決定）。
   - id: hose_barb
     name: ホースの差し込み
     sizes: ["15"]
@@ -50,6 +57,10 @@ rules:
   - male: hose_quick
     female: hose_quick
     seal: oring
+  - male: faucet_plain
+    female: faucet_plain
+    seal: band
+    note: 蛇口の先に蛇口ニップルをかぶせ、バンドで締める。
   - male: hose_barb
     female: hose_barb
     seal: band

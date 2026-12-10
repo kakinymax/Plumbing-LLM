@@ -74,10 +74,10 @@ describe("checkCatalog が壊れたデータを見つける", () => {
 describe("つなぐ先と蛇口の一覧", () => {
   const base = (): Catalog => structuredClone(loadCatalog());
 
-  it("今までのつなぐ先（auto_valve・sprinkler_hose）と、蛇口3種類がある", () => {
+  it("今までのつなぐ先（auto_valve・sprinkler_hose）と、蛇口4種類がある", () => {
     const c = loadCatalog();
     expect(c.devices.map((d) => d.id)).toEqual(expect.arrayContaining(["auto_valve", "sprinkler_hose"]));
-    expect(c.faucets.map((f) => f.outlet.nominalSize).sort()).toEqual(["1/2", "3/4", "W26"]);
+    expect(c.faucets.map((f) => f.outlet.nominalSize).sort()).toEqual(["1/2", "14-18", "3/4", "W26"]);
   });
 
   it("どの蛇口にも見分け方がある", () => {

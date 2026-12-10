@@ -37,6 +37,15 @@ parts:
     pressure: null
     traits: [barb_band]
 
+  - id: fc_plain_quick
+    name: バンド付蛇口ニップル（ねじの無い蛇口 → ワンタッチ）
+    category: faucet_connector
+    ports:
+      - { id: in, direction: inlet, thread: { standard: faucet_plain, gender: female, nominalSize: "14-18" } }
+      - { id: out, direction: outlet, thread: { standard: hose_quick, gender: male, nominalSize: std } }
+    pressure: null
+    traits: [barb_band]
+
   # ---- 変換継手（同じ呼び径で規格だけ変える） ----
   - id: ad_g12_quick
     name: ネジ付ニップル（G1/2 めねじ → ワンタッチ）
@@ -241,6 +250,14 @@ parts:
     ports:
       - { id: in, direction: inlet, thread: { standard: hose_quick, gender: female, nominalSize: std } }
       - { id: out, direction: outlet, thread: { standard: hose_quick, gender: male, nominalSize: std } }
+    pressure: null
+    traits: [manual_valve, rotating]
+  - id: sv_g12
+    name: ボールバルブ（G1/2 めねじ ×2。両ナット）
+    category: shutoff_valve
+    ports:
+      - { id: in, direction: inlet, thread: { standard: G, gender: female, nominalSize: "1/2" } }
+      - { id: out, direction: outlet, thread: { standard: G, gender: female, nominalSize: "1/2" } }
     pressure: null
     traits: [manual_valve, rotating]
   - id: sv_rc12

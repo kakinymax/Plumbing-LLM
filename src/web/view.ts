@@ -20,6 +20,7 @@ const STANDARD_LABEL: Record<Thread["standard"], string> = {
   Rc: "Rc",
   hose_quick: "ワンタッチ",
   hose_barb: "ホース差し込み",
+  faucet_plain: "ねじの無い蛇口の先",
 };
 
 export function threadLabel(t: Thread): string {
@@ -27,6 +28,7 @@ export function threadLabel(t: Thread): string {
   if (t.standard === "hose_quick") return `ワンタッチ（${g}）`;
   if (t.standard === "hose_barb") return `ホース差し込み ${t.nominalSize}mm（${g}）`;
   if (t.standard === "W26") return `W26（${g}ねじ）`;
+  if (t.standard === "faucet_plain") return t.gender === "male" ? `ねじの無い蛇口の先（外径 ${t.nominalSize.replace("-", "〜")}mm）` : `ねじの無い蛇口にかぶせる口（外径 ${t.nominalSize.replace("-", "〜")}mm）`;
   return `${STANDARD_LABEL[t.standard]}${t.nominalSize}（${g}ねじ）`;
 }
 

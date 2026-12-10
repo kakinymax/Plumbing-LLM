@@ -51,6 +51,9 @@ export function parseThreadLabel(text: string, defaultGender?: Thread["gender"])
   if (/(?<![a-z])M\d+/i.test(s) && !/W26/i.test(s)) return { error: `「${text}」はメートルねじで、この道具の表（管用ねじ）にありません` };
   if (/Rp|PS/i.test(s)) return { error: `「${text}」は平行めねじ（Rp）で、この道具の表にまだありません` };
 
+  if (/ねじ(が)?(無|な)し?|ネジ(が)?(無|な)し?|ねじ山(が)?(無|な)/.test(s) && !/[GR]c?\d|PT|PF|W26/i.test(s)) {
+    return { thread: { standard: "faucet_plain", gender: "male", nominalSize: "14-18" } };
+  }
   if (/W26|山20/.test(s)) {
     return gender ? { thread: { standard: "W26", gender, nominalSize: "W26" } } : { error: `「${text}」は W26 です。${GENDER_ASK}` };
   }

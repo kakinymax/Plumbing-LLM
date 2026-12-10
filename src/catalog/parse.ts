@@ -118,7 +118,8 @@ function checkCategory(where: string, p: CatalogPart, i: Port[], o: Port[]): str
   const sameStd = o.every((x) => x.thread.standard === inlet.thread.standard);
   switch (p.category) {
     case "faucet_connector":
-      if (inlet.thread.standard !== "W26") problems.push(`${where}: 蛇口継手の入口は W26`);
+      // 蛇口の先だけにつながる形：自在水栓の根元（W26）か、ねじの無い蛇口の先
+      if (inlet.thread.standard !== "W26" && inlet.thread.standard !== "faucet_plain") problems.push(`${where}: 蛇口継手の入口は W26 か、ねじの無い蛇口の先`);
       break;
     case "adapter":
       if (o.length !== 1 || sameStd) problems.push(`${where}: 変換継手は出口1つで、規格が入口と違う`);

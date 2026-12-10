@@ -434,6 +434,26 @@ describe("solve のいろいろな入力", () => {
     expect(codes(best)).not.toContain("restriction_before_branch");
   });
 
+  const plain = { standard: "faucet_plain", gender: "male", nominalSize: "14-18" } as const;
+
+  it("先にねじが無い蛇口は、散水ホースだけなら蛇口ニップルで組める", () => {
+    expect(refs(solve({ faucet: plain, lines: [{ kind: "sprinkler_hose" }], simultaneous: false }, catalog).proposals[0]!)).toEqual(["fc_plain_quick"]);
+    const two = solve({ faucet: plain, lines: [{ kind: "sprinkler_hose" }, { kind: "sprinkler_hose" }], simultaneous: true }, catalog).proposals[0]!;
+    expect(refs(two)).toContain("fc_plain_quick");
+  });
+
+  it("先にねじが無い蛇口に、水を出し止めする器具はつなげない（理由を返す）", () => {
+    const input: SolveInput = { faucet: plain, lines: [{ kind: "auto_valve" }, { kind: "sprinkler_hose" }], simultaneous: false };
+    expect(() => solve(input, catalog)).toThrow(/蛇口の先にねじが無く/);
+  });
+
+  it("同時に使うなら、チーズで分けたホース側に G ねじのボールバルブを入れて、その先をワンタッチにする", () => {
+    const input: SolveInput = { faucet: { standard: "G", gender: "male", nominalSize: "1/2" }, lines: [{ kind: "auto_valve" }, { kind: "sprinkler_hose" }], simultaneous: true };
+    const best = solve(input, catalog).proposals[0]!;
+    expect(refs(best)).toEqual(expect.arrayContaining(["tee_g12", "sv_g12"]));
+    expect(codes(best)).not.toContain("push_fit_under_pressure");
+  });
+
   it("水を出し止めする器具の受け口がワンタッチだけなら、組めない理由を返す", () => {
     const input: SolveInput = {
       faucet,
