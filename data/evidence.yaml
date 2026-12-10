@@ -43,3 +43,540 @@ evidence:
     quote: ネジ(Rc×R) VMF-0402 1/2×1/4
     checked: 2026-12-09
     note: ステンレス（SCS13A）。Rc1/2 めねじ × R1/4 おねじ。Gemini が見つけ、ページを開いて確認
+
+  # ---- カクダイ総合カタログ 2026-2027 から（2026-12-10）----
+  # 利用者が閲覧画面の「PDF → 全ページ」で保存したカタログを、手元で画像にして Gemini に表にさせ、
+  # 道具の型とコードで突き合わせた。裏付けに使った商品の行は、すべてページ画像を自分で見て確かめた。
+  # url はカクダイの閲覧画面のページ（page_no は印刷のページ番号 + 2）
+  - part: g_cp_g1m_g1m
+    maker: カクダイ
+    product: フレキ平行ニップル(ステンレス) 613-791-25
+    url: https://ebook.kakudai.jp/library/books/sougou_catalog/book/#target/page_no=544
+    quote: "613-791-25 G1・G1"
+    checked: 2026-12-10
+    note: 総合カタログ 2026-2027 の 542 ページ。Gemini が表にし、ページ画像で確認。おす・めすは図面と写真から判断
+  - part: g_cp_g34f_g34f
+    maker: カクダイ
+    product: 両ナットユニオン 6173-20×20
+    url: https://ebook.kakudai.jp/library/books/sougou_catalog/book/#target/page_no=549
+    quote: "6173-20×20 G¾・G¾"
+    checked: 2026-12-10
+    note: 総合カタログ 2026-2027 の 547 ページ。Gemini が表にし、ページ画像で確認。おす・めすは図面と写真から判断
+  - part: g_cp_g34m_g34m
+    maker: カクダイ
+    product: フレキ平行ニップル(ステンレス) 613-791-20
+    url: https://ebook.kakudai.jp/library/books/sougou_catalog/book/#target/page_no=544
+    quote: "613-791-20 G¾・G¾"
+    checked: 2026-12-10
+    note: 総合カタログ 2026-2027 の 542 ページ。Gemini が表にし、ページ画像で確認。おす・めすは図面と写真から判断
+  - part: g_cp_g38m_g38m
+    maker: カクダイ
+    product: フレキ平行ニップル 6465-10
+    url: https://ebook.kakudai.jp/library/books/sougou_catalog/book/#target/page_no=544
+    quote: "6465-10 G⅜・G⅜"
+    checked: 2026-12-10
+    note: 総合カタログ 2026-2027 の 542 ページ。Gemini が表にし、ページ画像で確認。おす・めすは図面と写真から判断
+  - part: g_cp_r1m_r1m
+    maker: カクダイ
+    product: ニップル(クローム) 6128A-25
+    url: https://ebook.kakudai.jp/library/books/sougou_catalog/book/#target/page_no=550
+    quote: "6128A-25 Rネジ・Rネジ"
+    checked: 2026-12-10
+    note: 総合カタログ 2026-2027 の 548 ページ。Gemini が表にし、ページ画像で確認。おす・めすは図面と写真から判断
+  - part: g_cp_r34m_r34m
+    maker: カクダイ
+    product: ニップル(クローム) 6128A-20
+    url: https://ebook.kakudai.jp/library/books/sougou_catalog/book/#target/page_no=550
+    quote: "6128A-20 Rネジ・Rネジ"
+    checked: 2026-12-10
+    note: 総合カタログ 2026-2027 の 548 ページ。Gemini が表にし、ページ画像で確認。おす・めすは図面と写真から判断
+  - part: g_cp_r38m_r38m
+    maker: カクダイ
+    product: ニップル(クローム) 6128A-10
+    url: https://ebook.kakudai.jp/library/books/sougou_catalog/book/#target/page_no=550
+    quote: "6128A-10 Rネジ・Rネジ"
+    checked: 2026-12-10
+    note: 総合カタログ 2026-2027 の 548 ページ。Gemini が表にし、ページ画像で確認。おす・めすは図面と写真から判断
+  - part: g_cp_rc1f_rc1f
+    maker: カクダイ
+    product: ソケット(クローム) 6127A-25
+    url: https://ebook.kakudai.jp/library/books/sougou_catalog/book/#target/page_no=550
+    quote: "6127A-25 Rcネジ・Rcネジ"
+    checked: 2026-12-10
+    note: 総合カタログ 2026-2027 の 548 ページ。Gemini が表にし、ページ画像で確認。おす・めすは図面と写真から判断
+  - part: g_cp_rc34f_rc34f
+    maker: カクダイ
+    product: ソケット(クローム) 6127A-20
+    url: https://ebook.kakudai.jp/library/books/sougou_catalog/book/#target/page_no=550
+    quote: "6127A-20 Rcネジ・Rcネジ"
+    checked: 2026-12-10
+    note: 総合カタログ 2026-2027 の 548 ページ。Gemini が表にし、ページ画像で確認。おす・めすは図面と写真から判断
+  - part: g_cv_g12f_rc12f
+    maker: カクダイ
+    product: ネジ変換アダプター 642-811-13
+    url: https://ebook.kakudai.jp/library/books/sougou_catalog/book/#target/page_no=547
+    quote: "642-811-13 Rc½・G½"
+    checked: 2026-12-10
+    note: 総合カタログ 2026-2027 の 545 ページ。Gemini が表にし、ページ画像で確認。おす・めすは図面と写真から判断
+  - part: g_cv_g12m_r12m
+    maker: カクダイ
+    product: フレキニップル 0783-13
+    url: https://ebook.kakudai.jp/library/books/sougou_catalog/book/#target/page_no=544
+    quote: "0783-13 R½・G½"
+    checked: 2026-12-10
+    note: 総合カタログ 2026-2027 の 542 ページ。Gemini が表にし、ページ画像で確認。おす・めすは図面と写真から判断
+  - part: g_cv_g12m_rc12f
+    maker: カクダイ
+    product: ネジ変換アダプター 642-800-13
+    url: https://ebook.kakudai.jp/library/books/sougou_catalog/book/#target/page_no=547
+    quote: "642-800-13 Rc½・G½"
+    checked: 2026-12-10
+    note: 総合カタログ 2026-2027 の 545 ページ。Gemini が表にし、ページ画像で確認。おす・めすは図面と写真から判断
+  - part: g_cv_g1f_r1m
+    maker: カクダイ
+    product: 片ナットユニオン 6170-25×25
+    url: https://ebook.kakudai.jp/library/books/sougou_catalog/book/#target/page_no=548
+    quote: "6170-25×25 G1・R1"
+    checked: 2026-12-10
+    note: 総合カタログ 2026-2027 の 546 ページ。Gemini が表にし、ページ画像で確認。おす・めすは図面と写真から判断
+  - part: g_cv_g1m_r1m
+    maker: カクダイ
+    product: フレキニップル(ステンレス) 613-785-25
+    url: https://ebook.kakudai.jp/library/books/sougou_catalog/book/#target/page_no=544
+    quote: "613-785-25 R1・G1"
+    checked: 2026-12-10
+    note: 総合カタログ 2026-2027 の 542 ページ。Gemini が表にし、ページ画像で確認。おす・めすは図面と写真から判断
+  - part: g_cv_g1m_rc1f
+    maker: カクダイ
+    product: ネジ変換アダプター 642-800-25
+    url: https://ebook.kakudai.jp/library/books/sougou_catalog/book/#target/page_no=547
+    quote: "642-800-25 Rc1・G1"
+    checked: 2026-12-10
+    note: 総合カタログ 2026-2027 の 545 ページ。Gemini が表にし、ページ画像で確認。おす・めすは図面と写真から判断
+  - part: g_cv_g34f_rc34f
+    maker: カクダイ
+    product: ネジ変換アダプター 642-811-20
+    url: https://ebook.kakudai.jp/library/books/sougou_catalog/book/#target/page_no=547
+    quote: "642-811-20 Rc¾・G¾"
+    checked: 2026-12-10
+    note: 総合カタログ 2026-2027 の 545 ページ。Gemini が表にし、ページ画像で確認。おす・めすは図面と写真から判断
+  - part: g_cv_g34m_r34m
+    maker: カクダイ
+    product: フレキニップル 0783-20
+    url: https://ebook.kakudai.jp/library/books/sougou_catalog/book/#target/page_no=544
+    quote: "0783-20 R¾・G¾"
+    checked: 2026-12-10
+    note: 総合カタログ 2026-2027 の 542 ページ。Gemini が表にし、ページ画像で確認。おす・めすは図面と写真から判断
+  - part: g_cv_g34m_rc34f
+    maker: カクダイ
+    product: ネジ変換アダプター 642-800-20
+    url: https://ebook.kakudai.jp/library/books/sougou_catalog/book/#target/page_no=547
+    quote: "642-800-20 Rc¾・G¾"
+    checked: 2026-12-10
+    note: 総合カタログ 2026-2027 の 545 ページ。Gemini が表にし、ページ画像で確認。おす・めすは図面と写真から判断
+  - part: g_cv_g38m_r38m
+    maker: カクダイ
+    product: フレキニップル 0786-10
+    url: https://ebook.kakudai.jp/library/books/sougou_catalog/book/#target/page_no=544
+    quote: "0786-10 R⅜・G⅜"
+    checked: 2026-12-10
+    note: 総合カタログ 2026-2027 の 542 ページ。Gemini が表にし、ページ画像で確認。おす・めすは図面と写真から判断
+  - part: g_cv_r12m_g12f
+    maker: カクダイ
+    product: ネジ変換アダプター 642-801-13
+    url: https://ebook.kakudai.jp/library/books/sougou_catalog/book/#target/page_no=547
+    quote: "642-801-13 G½・R½"
+    checked: 2026-12-10
+    note: 総合カタログ 2026-2027 の 545 ページ。Gemini が表にし、ページ画像で確認。おす・めすは図面と写真から判断
+  - part: g_cv_r12m_g12m
+    maker: カクダイ
+    product: フレキニップル 0783-13
+    url: https://ebook.kakudai.jp/library/books/sougou_catalog/book/#target/page_no=544
+    quote: "0783-13 R½・G½"
+    checked: 2026-12-10
+    note: 総合カタログ 2026-2027 の 542 ページ。Gemini が表にし、ページ画像で確認。おす・めすは図面と写真から判断
+  - part: g_cv_r1m_g1f
+    maker: カクダイ
+    product: 片ナットユニオン 6170-25×25
+    url: https://ebook.kakudai.jp/library/books/sougou_catalog/book/#target/page_no=548
+    quote: "6170-25×25 G1・R1"
+    checked: 2026-12-10
+    note: 総合カタログ 2026-2027 の 546 ページ。Gemini が表にし、ページ画像で確認。おす・めすは図面と写真から判断
+  - part: g_cv_r1m_g1m
+    maker: カクダイ
+    product: フレキニップル(ステンレス) 613-785-25
+    url: https://ebook.kakudai.jp/library/books/sougou_catalog/book/#target/page_no=544
+    quote: "613-785-25 R1・G1"
+    checked: 2026-12-10
+    note: 総合カタログ 2026-2027 の 542 ページ。Gemini が表にし、ページ画像で確認。おす・めすは図面と写真から判断
+  - part: g_cv_r34m_g34f
+    maker: カクダイ
+    product: ネジ変換アダプター 642-801-20
+    url: https://ebook.kakudai.jp/library/books/sougou_catalog/book/#target/page_no=547
+    quote: "642-801-20 G¾・R¾"
+    checked: 2026-12-10
+    note: 総合カタログ 2026-2027 の 545 ページ。Gemini が表にし、ページ画像で確認。おす・めすは図面と写真から判断
+  - part: g_cv_r34m_g34m
+    maker: カクダイ
+    product: フレキニップル 0783-20
+    url: https://ebook.kakudai.jp/library/books/sougou_catalog/book/#target/page_no=544
+    quote: "0783-20 R¾・G¾"
+    checked: 2026-12-10
+    note: 総合カタログ 2026-2027 の 542 ページ。Gemini が表にし、ページ画像で確認。おす・めすは図面と写真から判断
+  - part: g_cv_r38m_g38m
+    maker: カクダイ
+    product: フレキニップル 0786-10
+    url: https://ebook.kakudai.jp/library/books/sougou_catalog/book/#target/page_no=544
+    quote: "0786-10 R⅜・G⅜"
+    checked: 2026-12-10
+    note: 総合カタログ 2026-2027 の 542 ページ。Gemini が表にし、ページ画像で確認。おす・めすは図面と写真から判断
+  - part: g_cv_rc12f_g12f
+    maker: カクダイ
+    product: ネジ変換アダプター 642-811-13
+    url: https://ebook.kakudai.jp/library/books/sougou_catalog/book/#target/page_no=547
+    quote: "642-811-13 Rc½・G½"
+    checked: 2026-12-10
+    note: 総合カタログ 2026-2027 の 545 ページ。Gemini が表にし、ページ画像で確認。おす・めすは図面と写真から判断
+  - part: g_cv_rc1f_g1m
+    maker: カクダイ
+    product: ネジ変換アダプター 642-800-25
+    url: https://ebook.kakudai.jp/library/books/sougou_catalog/book/#target/page_no=547
+    quote: "642-800-25 Rc1・G1"
+    checked: 2026-12-10
+    note: 総合カタログ 2026-2027 の 545 ページ。Gemini が表にし、ページ画像で確認。おす・めすは図面と写真から判断
+  - part: g_cv_rc34f_g34f
+    maker: カクダイ
+    product: ネジ変換アダプター 642-811-20
+    url: https://ebook.kakudai.jp/library/books/sougou_catalog/book/#target/page_no=547
+    quote: "642-811-20 Rc¾・G¾"
+    checked: 2026-12-10
+    note: 総合カタログ 2026-2027 の 545 ページ。Gemini が表にし、ページ画像で確認。おす・めすは図面と写真から判断
+  - part: g_cv_rc34f_g34m
+    maker: カクダイ
+    product: ネジ変換アダプター 642-800-20
+    url: https://ebook.kakudai.jp/library/books/sougou_catalog/book/#target/page_no=547
+    quote: "642-800-20 Rc¾・G¾"
+    checked: 2026-12-10
+    note: 総合カタログ 2026-2027 の 545 ページ。Gemini が表にし、ページ画像で確認。おす・めすは図面と写真から判断
+  - part: g_rd_g12f_g34f
+    maker: カクダイ
+    product: 両ナットユニオン 6173-20×13
+    url: https://ebook.kakudai.jp/library/books/sougou_catalog/book/#target/page_no=549
+    quote: "6173-20×13 G½・G¾"
+    checked: 2026-12-10
+    note: 総合カタログ 2026-2027 の 547 ページ。Gemini が表にし、ページ画像で確認。おす・めすは図面と写真から判断
+  - part: g_rd_g12m_g34f
+    maker: カクダイ
+    product: 給湯機用ニップル(20×13) 6139
+    url: https://ebook.kakudai.jp/library/books/sougou_catalog/book/#target/page_no=547
+    quote: "6139 G¾・G½"
+    checked: 2026-12-10
+    note: 総合カタログ 2026-2027 の 545 ページ。Gemini が表にし、ページ画像で確認。おす・めすは図面と写真から判断
+  - part: g_rd_g12m_g34m
+    maker: カクダイ
+    product: フレキ平行ニップル(異径) 6465-20×13
+    url: https://ebook.kakudai.jp/library/books/sougou_catalog/book/#target/page_no=544
+    quote: "6465-20×13 G½・G¾"
+    checked: 2026-12-10
+    note: 総合カタログ 2026-2027 の 542 ページ。Gemini が表にし、ページ画像で確認。おす・めすは図面と写真から判断
+  - part: g_rd_g12m_g38f
+    maker: カクダイ
+    product: 給湯機用平行ブッシング 616-72-1310
+    url: https://ebook.kakudai.jp/library/books/sougou_catalog/book/#target/page_no=547
+    quote: "616-72-1310 G⅜・G½"
+    checked: 2026-12-10
+    note: 総合カタログ 2026-2027 の 545 ページ。Gemini が表にし、ページ画像で確認。おす・めすは図面と写真から判断
+  - part: g_rd_g12m_g38m
+    maker: カクダイ
+    product: フレキ平行ニップル(異径) 6465-13×10
+    url: https://ebook.kakudai.jp/library/books/sougou_catalog/book/#target/page_no=544
+    quote: "6465-13×10 G⅜・G½"
+    checked: 2026-12-10
+    note: 総合カタログ 2026-2027 の 542 ページ。Gemini が表にし、ページ画像で確認。おす・めすは図面と写真から判断
+  - part: g_rd_g1f_g34m
+    maker: カクダイ
+    product: 給湯機用ニップル 613-906
+    url: https://ebook.kakudai.jp/library/books/sougou_catalog/book/#target/page_no=547
+    quote: "613-906 G1・G¾"
+    checked: 2026-12-10
+    note: 総合カタログ 2026-2027 の 545 ページ。Gemini が表にし、ページ画像で確認。おす・めすは図面と写真から判断
+  - part: g_rd_g1m_g34f
+    maker: カクダイ
+    product: 給湯機用平行ブッシング 616-72-2520
+    url: https://ebook.kakudai.jp/library/books/sougou_catalog/book/#target/page_no=547
+    quote: "616-72-2520 G¾・G1"
+    checked: 2026-12-10
+    note: 総合カタログ 2026-2027 の 545 ページ。Gemini が表にし、ページ画像で確認。おす・めすは図面と写真から判断
+  - part: g_rd_g1m_g34m
+    maker: カクダイ
+    product: フレキ平行ニップル(異径) 6465-25×20
+    url: https://ebook.kakudai.jp/library/books/sougou_catalog/book/#target/page_no=544
+    quote: "6465-25×20 G1・G¾"
+    checked: 2026-12-10
+    note: 総合カタログ 2026-2027 の 542 ページ。Gemini が表にし、ページ画像で確認。おす・めすは図面と写真から判断
+  - part: g_rd_g34f_g12f
+    maker: カクダイ
+    product: 両ナットユニオン 6173-20×13
+    url: https://ebook.kakudai.jp/library/books/sougou_catalog/book/#target/page_no=549
+    quote: "6173-20×13 G½・G¾"
+    checked: 2026-12-10
+    note: 総合カタログ 2026-2027 の 547 ページ。Gemini が表にし、ページ画像で確認。おす・めすは図面と写真から判断
+  - part: g_rd_g34f_g1m
+    maker: カクダイ
+    product: 給湯機用平行ブッシング 616-72-2520
+    url: https://ebook.kakudai.jp/library/books/sougou_catalog/book/#target/page_no=547
+    quote: "616-72-2520 G¾・G1"
+    checked: 2026-12-10
+    note: 総合カタログ 2026-2027 の 545 ページ。Gemini が表にし、ページ画像で確認。おす・めすは図面と写真から判断
+  - part: g_rd_g34m_g12f
+    maker: カクダイ
+    product: 給湯機用平行ブッシング 616-720-13
+    url: https://ebook.kakudai.jp/library/books/sougou_catalog/book/#target/page_no=547
+    quote: "616-720-13 G½・G¾"
+    checked: 2026-12-10
+    note: 総合カタログ 2026-2027 の 545 ページ。Gemini が表にし、ページ画像で確認。おす・めすは図面と写真から判断
+  - part: g_rd_g34m_g12m
+    maker: カクダイ
+    product: フレキ平行ニップル(異径) 6465-20×13
+    url: https://ebook.kakudai.jp/library/books/sougou_catalog/book/#target/page_no=544
+    quote: "6465-20×13 G½・G¾"
+    checked: 2026-12-10
+    note: 総合カタログ 2026-2027 の 542 ページ。Gemini が表にし、ページ画像で確認。おす・めすは図面と写真から判断
+  - part: g_rd_g34m_g1f
+    maker: カクダイ
+    product: 給湯機用ニップル 613-906
+    url: https://ebook.kakudai.jp/library/books/sougou_catalog/book/#target/page_no=547
+    quote: "613-906 G1・G¾"
+    checked: 2026-12-10
+    note: 総合カタログ 2026-2027 の 545 ページ。Gemini が表にし、ページ画像で確認。おす・めすは図面と写真から判断
+  - part: g_rd_g34m_g1m
+    maker: カクダイ
+    product: フレキ平行ニップル(異径) 6465-25×20
+    url: https://ebook.kakudai.jp/library/books/sougou_catalog/book/#target/page_no=544
+    quote: "6465-25×20 G1・G¾"
+    checked: 2026-12-10
+    note: 総合カタログ 2026-2027 の 542 ページ。Gemini が表にし、ページ画像で確認。おす・めすは図面と写真から判断
+  - part: g_rd_g38f_g12m
+    maker: カクダイ
+    product: 給湯機用平行ブッシング 616-72-1310
+    url: https://ebook.kakudai.jp/library/books/sougou_catalog/book/#target/page_no=547
+    quote: "616-72-1310 G⅜・G½"
+    checked: 2026-12-10
+    note: 総合カタログ 2026-2027 の 545 ページ。Gemini が表にし、ページ画像で確認。おす・めすは図面と写真から判断
+  - part: g_rd_g38m_g12m
+    maker: カクダイ
+    product: フレキ平行ニップル(異径) 6465-13×10
+    url: https://ebook.kakudai.jp/library/books/sougou_catalog/book/#target/page_no=544
+    quote: "6465-13×10 G⅜・G½"
+    checked: 2026-12-10
+    note: 総合カタログ 2026-2027 の 542 ページ。Gemini が表にし、ページ画像で確認。おす・めすは図面と写真から判断
+  - part: g_rd_r12m_r34m
+    maker: カクダイ
+    product: ニップル(クローム・異径) 6128A-20×13
+    url: https://ebook.kakudai.jp/library/books/sougou_catalog/book/#target/page_no=550
+    quote: "6128A-20×13 Rネジ・Rネジ(異径)"
+    checked: 2026-12-10
+    note: 総合カタログ 2026-2027 の 548 ページ。Gemini が表にし、ページ画像で確認。おす・めすは図面と写真から判断
+  - part: g_rd_r12m_rc34f
+    maker: カクダイ
+    product: ブッシング(クローム) 616-714-20
+    url: https://ebook.kakudai.jp/library/books/sougou_catalog/book/#target/page_no=551
+    quote: "616-714-20 R½・Rc¾"
+    checked: 2026-12-10
+    note: 総合カタログ 2026-2027 の 549 ページ。Gemini が表にし、ページ画像で確認。おす・めすは図面と写真から判断
+  - part: g_rd_r34m_r12m
+    maker: カクダイ
+    product: ニップル(クローム・異径) 6128A-20×13
+    url: https://ebook.kakudai.jp/library/books/sougou_catalog/book/#target/page_no=550
+    quote: "6128A-20×13 Rネジ・Rネジ(異径)"
+    checked: 2026-12-10
+    note: 総合カタログ 2026-2027 の 548 ページ。Gemini が表にし、ページ画像で確認。おす・めすは図面と写真から判断
+  - part: g_rd_rc12f_rc1f
+    maker: カクダイ
+    product: エルボ(クローム・異径) 6125A-25×13
+    url: https://ebook.kakudai.jp/library/books/sougou_catalog/book/#target/page_no=550
+    quote: "6125A-25×13 Rcネジ(異径)・Rcネジ"
+    checked: 2026-12-10
+    note: 総合カタログ 2026-2027 の 548 ページ。Gemini が表にし、ページ画像で確認。おす・めすは図面と写真から判断
+  - part: g_rd_rc12f_rc34f
+    maker: カクダイ
+    product: ソケット(クローム・異径) 6127A-20×13
+    url: https://ebook.kakudai.jp/library/books/sougou_catalog/book/#target/page_no=550
+    quote: "6127A-20×13 Rcネジ・Rcネジ(異径)"
+    checked: 2026-12-10
+    note: 総合カタログ 2026-2027 の 548 ページ。Gemini が表にし、ページ画像で確認。おす・めすは図面と写真から判断
+  - part: g_rd_rc1f_rc12f
+    maker: カクダイ
+    product: エルボ(クローム・異径) 6125A-25×13
+    url: https://ebook.kakudai.jp/library/books/sougou_catalog/book/#target/page_no=550
+    quote: "6125A-25×13 Rcネジ(異径)・Rcネジ"
+    checked: 2026-12-10
+    note: 総合カタログ 2026-2027 の 548 ページ。Gemini が表にし、ページ画像で確認。おす・めすは図面と写真から判断
+  - part: g_rd_rc34f_r12m
+    maker: カクダイ
+    product: ブッシング(クローム) 616-714-20
+    url: https://ebook.kakudai.jp/library/books/sougou_catalog/book/#target/page_no=551
+    quote: "616-714-20 R½・Rc¾"
+    checked: 2026-12-10
+    note: 総合カタログ 2026-2027 の 549 ページ。Gemini が表にし、ページ画像で確認。おす・めすは図面と写真から判断
+  - part: g_rd_rc34f_rc12f
+    maker: カクダイ
+    product: ソケット(クローム・異径) 6127A-20×13
+    url: https://ebook.kakudai.jp/library/books/sougou_catalog/book/#target/page_no=550
+    quote: "6127A-20×13 Rcネジ・Rcネジ(異径)"
+    checked: 2026-12-10
+    note: 総合カタログ 2026-2027 の 548 ページ。Gemini が表にし、ページ画像で確認。おす・めすは図面と写真から判断
+  - part: g_cp_r18m_r18m
+    maker: カクダイ
+    product: ステンレス六角ニップル 6474-6
+    url: https://ebook.kakudai.jp/library/books/sougou_catalog/book/#target/page_no=556
+    quote: "6474-6 Rネジ・Rネジ"
+    checked: 2026-12-10
+    note: 総合カタログ 2026-2027 の 554 ページ。Gemini が表にし、ページ画像で確認。おす・めすは図面と写真から判断
+  - part: g_cp_rc18f_rc18f
+    maker: カクダイ
+    product: ステンレスソケット 6472-6
+    url: https://ebook.kakudai.jp/library/books/sougou_catalog/book/#target/page_no=556
+    quote: "6472-6 Rcネジ・Rcネジ"
+    checked: 2026-12-10
+    note: 総合カタログ 2026-2027 の 554 ページ。Gemini が表にし、ページ画像で確認。おす・めすは図面と写真から判断
+  - part: g_cp_rc38f_rc38f
+    maker: カクダイ
+    product: 砲金ソケット 6127-10
+    url: https://ebook.kakudai.jp/library/books/sougou_catalog/book/#target/page_no=552
+    quote: "6127-10 Rcネジ・Rcネジ"
+    checked: 2026-12-10
+    note: 総合カタログ 2026-2027 の 550 ページ。Gemini が表にし、ページ画像で確認。おす・めすは図面と写真から判断
+  - part: g_rd_r12m_r1m
+    maker: カクダイ
+    product: 砲金ニップル(異径) 6128-25×13
+    url: https://ebook.kakudai.jp/library/books/sougou_catalog/book/#target/page_no=553
+    quote: "6128-25×13 Rネジ・Rネジ(異径)"
+    checked: 2026-12-10
+    note: 総合カタログ 2026-2027 の 551 ページ。Gemini が表にし、ページ画像で確認。おす・めすは図面と写真から判断
+  - part: g_rd_r12m_r38m
+    maker: カクダイ
+    product: 砲金ニップル(異径) 6128-13×10
+    url: https://ebook.kakudai.jp/library/books/sougou_catalog/book/#target/page_no=553
+    quote: "6128-13×10 Rネジ・Rネジ(異径)"
+    checked: 2026-12-10
+    note: 総合カタログ 2026-2027 の 551 ページ。Gemini が表にし、ページ画像で確認。おす・めすは図面と写真から判断
+  - part: g_rd_r12m_rc1f
+    maker: カクダイ
+    product: 外内ネジニップル 616-730-1325
+    url: https://ebook.kakudai.jp/library/books/sougou_catalog/book/#target/page_no=553
+    quote: "616-730-1325 R½・Rc1"
+    checked: 2026-12-10
+    note: 総合カタログ 2026-2027 の 551 ページ。Gemini が表にし、ページ画像で確認。おす・めすは図面と写真から判断
+  - part: g_rd_r1m_r12m
+    maker: カクダイ
+    product: 砲金ニップル(異径) 6128-25×13
+    url: https://ebook.kakudai.jp/library/books/sougou_catalog/book/#target/page_no=553
+    quote: "6128-25×13 Rネジ・Rネジ(異径)"
+    checked: 2026-12-10
+    note: 総合カタログ 2026-2027 の 551 ページ。Gemini が表にし、ページ画像で確認。おす・めすは図面と写真から判断
+  - part: g_rd_r1m_r34m
+    maker: カクダイ
+    product: 砲金ニップル(異径) 6128-25×20
+    url: https://ebook.kakudai.jp/library/books/sougou_catalog/book/#target/page_no=553
+    quote: "6128-25×20 Rネジ・Rネジ(異径)"
+    checked: 2026-12-10
+    note: 総合カタログ 2026-2027 の 551 ページ。Gemini が表にし、ページ画像で確認。おす・めすは図面と写真から判断
+  - part: g_rd_r34m_r1m
+    maker: カクダイ
+    product: 砲金ニップル(異径) 6128-25×20
+    url: https://ebook.kakudai.jp/library/books/sougou_catalog/book/#target/page_no=553
+    quote: "6128-25×20 Rネジ・Rネジ(異径)"
+    checked: 2026-12-10
+    note: 総合カタログ 2026-2027 の 551 ページ。Gemini が表にし、ページ画像で確認。おす・めすは図面と写真から判断
+  - part: g_rd_r34m_r38m
+    maker: カクダイ
+    product: 砲金ニップル(異径) 6128-20×10
+    url: https://ebook.kakudai.jp/library/books/sougou_catalog/book/#target/page_no=553
+    quote: "6128-20×10 Rネジ・Rネジ(異径)"
+    checked: 2026-12-10
+    note: 総合カタログ 2026-2027 の 551 ページ。Gemini が表にし、ページ画像で確認。おす・めすは図面と写真から判断
+  - part: g_rd_r34m_rc1f
+    maker: カクダイ
+    product: 外内ネジニップル 616-730-2025
+    url: https://ebook.kakudai.jp/library/books/sougou_catalog/book/#target/page_no=553
+    quote: "616-730-2025 R¾・Rc1"
+    checked: 2026-12-10
+    note: 総合カタログ 2026-2027 の 551 ページ。Gemini が表にし、ページ画像で確認。おす・めすは図面と写真から判断
+  - part: g_rd_r38m_r12m
+    maker: カクダイ
+    product: 砲金ニップル(異径) 6128-13×10
+    url: https://ebook.kakudai.jp/library/books/sougou_catalog/book/#target/page_no=553
+    quote: "6128-13×10 Rネジ・Rネジ(異径)"
+    checked: 2026-12-10
+    note: 総合カタログ 2026-2027 の 551 ページ。Gemini が表にし、ページ画像で確認。おす・めすは図面と写真から判断
+  - part: g_rd_r38m_r34m
+    maker: カクダイ
+    product: 砲金ニップル(異径) 6128-20×10
+    url: https://ebook.kakudai.jp/library/books/sougou_catalog/book/#target/page_no=553
+    quote: "6128-20×10 Rネジ・Rネジ(異径)"
+    checked: 2026-12-10
+    note: 総合カタログ 2026-2027 の 551 ページ。Gemini が表にし、ページ画像で確認。おす・めすは図面と写真から判断
+  - part: g_rd_rc12f_rc38f
+    maker: カクダイ
+    product: 砲金ソケット(異径) 6127-13×10
+    url: https://ebook.kakudai.jp/library/books/sougou_catalog/book/#target/page_no=552
+    quote: "6127-13×10 Rcネジ・Rcネジ(異径)"
+    checked: 2026-12-10
+    note: 総合カタログ 2026-2027 の 550 ページ。Gemini が表にし、ページ画像で確認。おす・めすは図面と写真から判断
+  - part: g_rd_rc1f_r12m
+    maker: カクダイ
+    product: 外内ネジニップル 616-730-1325
+    url: https://ebook.kakudai.jp/library/books/sougou_catalog/book/#target/page_no=553
+    quote: "616-730-1325 R½・Rc1"
+    checked: 2026-12-10
+    note: 総合カタログ 2026-2027 の 551 ページ。Gemini が表にし、ページ画像で確認。おす・めすは図面と写真から判断
+  - part: g_rd_rc1f_r34m
+    maker: カクダイ
+    product: 外内ネジニップル 616-730-2025
+    url: https://ebook.kakudai.jp/library/books/sougou_catalog/book/#target/page_no=553
+    quote: "616-730-2025 R¾・Rc1"
+    checked: 2026-12-10
+    note: 総合カタログ 2026-2027 の 551 ページ。Gemini が表にし、ページ画像で確認。おす・めすは図面と写真から判断
+  - part: g_rd_rc1f_rc34f
+    maker: カクダイ
+    product: 砲金ソケット(異径) 6127-25×20
+    url: https://ebook.kakudai.jp/library/books/sougou_catalog/book/#target/page_no=552
+    quote: "6127-25×20 Rcネジ・Rcネジ(異径)"
+    checked: 2026-12-10
+    note: 総合カタログ 2026-2027 の 550 ページ。Gemini が表にし、ページ画像で確認。おす・めすは図面と写真から判断
+  - part: g_rd_rc34f_rc1f
+    maker: カクダイ
+    product: 砲金ソケット(異径) 6127-25×20
+    url: https://ebook.kakudai.jp/library/books/sougou_catalog/book/#target/page_no=552
+    quote: "6127-25×20 Rcネジ・Rcネジ(異径)"
+    checked: 2026-12-10
+    note: 総合カタログ 2026-2027 の 550 ページ。Gemini が表にし、ページ画像で確認。おす・めすは図面と写真から判断
+  - part: g_rd_rc38f_rc12f
+    maker: カクダイ
+    product: 砲金ソケット(異径) 6127-13×10
+    url: https://ebook.kakudai.jp/library/books/sougou_catalog/book/#target/page_no=552
+    quote: "6127-13×10 Rcネジ・Rcネジ(異径)"
+    checked: 2026-12-10
+    note: 総合カタログ 2026-2027 の 550 ページ。Gemini が表にし、ページ画像で確認。おす・めすは図面と写真から判断
+  - part: g_cv_g38f_r38m
+    maker: カクダイ
+    product: 圧力計ジョイント 649-850-08
+    url: https://ebook.kakudai.jp/library/books/sougou_catalog/book/#target/page_no=594
+    quote: "649-850-08 G⅜・R⅜"
+    checked: 2026-12-10
+    note: 総合カタログ 2026-2027 の 592 ページ。Gemini が表にし、ページ画像で確認。おす・めすは図面と写真から判断
+  - part: g_cv_r38m_g38f
+    maker: カクダイ
+    product: 圧力計ジョイント 649-850-08
+    url: https://ebook.kakudai.jp/library/books/sougou_catalog/book/#target/page_no=594
+    quote: "649-850-08 G⅜・R⅜"
+    checked: 2026-12-10
+    note: 総合カタログ 2026-2027 の 592 ページ。Gemini が表にし、ページ画像で確認。おす・めすは図面と写真から判断
+  - part: g_rd_g38m_g12f
+    maker: カクダイ
+    product: 圧力計ジョイント 649-850-04
+    url: https://ebook.kakudai.jp/library/books/sougou_catalog/book/#target/page_no=594
+    quote: "649-850-04 G½・G⅜"
+    checked: 2026-12-10
+    note: 総合カタログ 2026-2027 の 592 ページ。Gemini が表にし、ページ画像で確認。おす・めすは図面と写真から判断
