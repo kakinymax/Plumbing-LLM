@@ -162,9 +162,9 @@ export function lineInlets(input: Pick<SolveInput, "lines">, i: number, catalog:
   return catalog.devices.find((d) => d.id === line.kind)?.inlets;
 }
 
-/** 器具が水を出し止めするか（使う間は蛇口を開けたままにする） */
-export const stopsFlow = (kind: string, catalog: Catalog) =>
-  catalog.devices.find((d) => d.id === kind)?.traits.includes("stops_flow") ?? false;
+/** 器具が水を出し止めするか（使う間は蛇口を開けたままにする）。入力の stopsFlow があればそれ、なければ一覧の器具の値 */
+export const stopsFlow = (line: SolveInput["lines"][number], catalog: Catalog) =>
+  line.stopsFlow ?? catalog.devices.find((d) => d.id === line.kind)?.traits.includes("stops_flow") ?? false;
 
 /** 直列の部品のうち、外しても前後がそのままつながるもの */
 function findRemovable(
@@ -340,7 +340,7 @@ export function lint(
   // 常に水圧がかかる区間の弱点。水を出し止めする器具（自動弁など）を使う間は蛇口を開けたままにするので、
   // その器具への経路と、チーズで分けた場合はそこから先のすべての枝に常に水圧がかかる
   const pressurized = new Set<string>();
-  const stops = input.lines.map((l) => stopsFlow(l.kind, catalog));
+  const stops = input.lines.map((l) => stopsFlow(l, catalog));
   if (stops.some(Boolean) && p.parts.some((x) => x.category === "tee")) {
     p.parts.forEach((x) => pressurized.add(x.id));
   } else {

@@ -30,7 +30,7 @@ describe("MCP サーバー", () => {
 
   it("list_requirements は聞くことを返す", async () => {
     const r = (await call("list_requirements")).json();
-    expect(r.questions.map((q: { field: string }) => q.field)).toEqual(["faucet", "lines", "lines[].inlet", "simultaneous"]);
+    expect(r.questions.map((q: { field: string }) => q.field)).toEqual(["faucet", "lines", "lines[].inlet", "lines[].stopsFlow", "simultaneous"]);
   });
 
   it("list_requirements の選択肢は、蛇口とつなぐ先の一覧データから作る", async () => {
@@ -126,6 +126,24 @@ describe("MCP サーバー", () => {
     expect(flagged.length).toBeGreaterThan(0);
     expect(flagged.every((p: { partRef: string }) => p.partRef.startsWith("g_"))).toBe(true);
     expect(r.proposals[0].allConfirmed).toBe(false);
+  });
+
+  it("solve は、一覧にない器具を、器具に書いてあるねじの表記のまま受け付ける", async () => {
+    const r = (
+      await call("solve", {
+        faucet: "G1/2",
+        lines: [{ name: "タイマー付き電磁弁", inlet: "PT1/4 めねじ", stopsFlow: true }, { kind: "sprinkler_hose" }],
+        simultaneous: false,
+      })
+    ).json();
+    expect(r.proposals.length).toBeGreaterThan(0);
+    expect(r.proposals[0].usage.some((u: string) => /開けたまま/.test(u))).toBe(true);
+  });
+
+  it("solve は、おす・めすが決まらない表記なら、確かめるよう返す", async () => {
+    const r = await call("solve", { faucet: "G1/2", lines: [{ name: "電磁弁", inlet: "PT1/4" }], simultaneous: false });
+    expect(r.isError).toBe(true);
+    expect(r.text).toMatch(/おねじ.*めねじ/);
   });
 
   it("explain_part は、市販品の裏付けを出典つきで返す", async () => {

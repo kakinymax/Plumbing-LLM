@@ -10,7 +10,7 @@
 <body>
   <header class="site">
     <h1>Plumbing LLM</h1>
-    <p class="lead">屋外の蛇口に何をつなぎたいかを選ぶと、必要な部品と、無駄のないつなぎ方を提案します。</p>
+    <p class="lead">蛇口の先につけたい器具を選ぶか、器具に書いてあるねじを入れると、必要な部品と、無駄のないつなぎ方を提案します。</p>
   </header>
 
   <main>
@@ -24,6 +24,31 @@
         <legend>蛇口の先につなぐもの（3つまで）</legend>
         <div id="device-options"></div>
         <p class="hint">器具は持っている前提で、器具そのものは部品に含めません。</p>
+      </fieldset>
+
+      <fieldset id="custom-devices">
+        <legend>一覧にない器具（器具の説明書や銘板に書いてあるねじを、そのまま入れる）</legend>
+        <div class="custom-row">
+          <input type="text" name="c-name" maxlength="40" placeholder="器具の名前（例 電磁弁）" aria-label="器具1の名前">
+          <input type="text" name="c-label" maxlength="60" placeholder="受け口のねじ（例 Rc1/4、PT1/2）" aria-label="器具1の受け口のねじ">
+          <select name="c-gender" aria-label="器具1の受け口のおす・めす">
+            <option value="">おす・めすは表記どおり</option>
+            <option value="female">めねじ（穴）</option>
+            <option value="male">おねじ（出っ張り）</option>
+          </select>
+          <label class="choice"><input type="checkbox" name="c-stops" value="1"> 自分で水を出し止めする（タイマー・電磁弁）</label>
+        </div>
+        <div class="custom-row">
+          <input type="text" name="c-name" maxlength="40" placeholder="器具の名前（例 電磁弁）" aria-label="器具2の名前">
+          <input type="text" name="c-label" maxlength="60" placeholder="受け口のねじ（例 Rc1/4、PT1/2）" aria-label="器具2の受け口のねじ">
+          <select name="c-gender" aria-label="器具2の受け口のおす・めす">
+            <option value="">おす・めすは表記どおり</option>
+            <option value="female">めねじ（穴）</option>
+            <option value="male">おねじ（出っ張り）</option>
+          </select>
+          <label class="choice"><input type="checkbox" name="c-stops" value="2"> 自分で水を出し止めする（タイマー・電磁弁）</label>
+        </div>
+        <p class="hint">古い表記の PT（テーパ）・PF（平行）や、8A のような呼び径も読めます。上の一覧と合わせて3つまで。</p>
       </fieldset>
 
       <fieldset id="simultaneous">

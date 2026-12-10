@@ -710,12 +710,12 @@ function solveWith(input: SolveInput, catalog: Catalog, parts: readonly CatalogP
   const targets: Target[] = input.lines.map((l, i) => {
     if (l.inlet) checkKnownThread(l.inlet, catalog);
     const inlets = lineInlets(input, i, catalog);
-    if (!inlets) throw new UnsupportedInputError(`つなぐ先「${l.kind}」は一覧（data/devices.yaml）にありません`);
+    if (!inlets) throw new UnsupportedInputError(`つなぐ先「${l.kind}」は一覧（data/devices.yaml）にありません。一覧にない器具は、受け口のねじ（inlet）で書いてください`);
     return { key: `line:${inlets.map(threadKey).join("|")}`, acc: graph.accepting((t) => inlets.some((inl) => canConnect(t, inl, rules))) };
   });
 
   const search = new Search(graph, serial);
-  const stops = input.lines.map((l) => stopsFlow(l.kind, catalog));
+  const stops = input.lines.map((l) => stopsFlow(l, catalog));
   // 同時に使うなら切替弁は使えない
   const allowed = branchParts.filter((p) => p.category === "tee" || !input.simultaneous);
   // 採点では、水を出し止めする器具があってチーズが1つでもあると、すべての部品に常に水圧がかかると数える。
