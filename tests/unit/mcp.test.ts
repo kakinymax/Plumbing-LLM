@@ -46,14 +46,15 @@ describe("MCP サーバー", () => {
 
   it("solve は元の相談（同時に使わない）に切替弁の構成を返す", async () => {
     const r = (await call("solve", { faucet, lines: [{ kind: "auto_valve" }, { kind: "sprinkler_hose" }], simultaneous: false })).json();
-    expect(r.proposals[0].parts.map((p: { partRef: string }) => p.partRef)).toEqual(["fc_w26_quick", "dv_quick"]);
+    // 自動弁までは常に水圧がかかるので、ねじの切替コックで分け、ワンタッチはホース側だけに使う
+    expect(r.proposals[0].parts.map((p: { partRef: string }) => p.partRef)).toEqual(["dv_w26_g12", "fc_w26_quick", "g_rd_g12f_g34m"]);
     expect(r.disclaimer).toMatch(/漏れ確認/);
   });
 
   it("solve は部品と接続の数、使い方の注意を添える（LLM が数え直したり注意を足したりしないように）", async () => {
     const r = (await call("solve", { faucet, lines: [{ kind: "auto_valve" }, { kind: "sprinkler_hose" }], simultaneous: false })).json();
     const best = r.proposals[0];
-    expect(best.counts).toEqual({ parts: 2, connections: 4 });
+    expect(best.counts).toEqual({ parts: 3, connections: 5 });
     expect(best.usage.join("\n")).toMatch(/蛇口を開けたまま/);
     expect(best.usage.join("\n")).toMatch(/切替弁を自動弁の側/);
     expect(best.pressure.join("\n")).toMatch(/メーカーの仕様で耐圧を確かめて/);

@@ -22,6 +22,8 @@ export const PENALTY = {
   replaceableSequence: 15,
   /** 外しても前後がそのままつながる部品 */
   removablePart: 15,
+  /** 常に水圧がかかる区間のワンタッチ・差し込みのつなぎ目（この区間はねじでつなぐ。ソルバーは作らない） */
+  pushFitUnderPressure: 50,
   /** 常に水圧がかかる区間の差し込み＋バンド */
   barbBandUnderPressure: 15,
   /** それ以外の区間の差し込み＋バンド（ノズルを閉じている間は水圧がかかる） */
@@ -71,6 +73,44 @@ export function tracePaths(p: Pick<Proposal, "parts" | "connections">): Map<numb
 
 const portThread = (part: Part, portId: string): Thread | undefined =>
   part.ports.find((x) => x.id === portId)?.thread;
+
+const isPushFit = (t: Thread | undefined) => t?.standard === "hose_quick" || t?.standard === "hose_barb";
+
+/**
+ * 常に水圧がかかる部品と、ラインの末端（器具の受け口）。
+ * 水を出し止めする器具（自動弁など）を使う間は蛇口を開けたままにするので、
+ * - その器具への経路の部品には、常に水圧がかかる
+ * - その経路からチーズで分けた先も、手で開け閉めする弁（止水栓・切替弁）までは、常に水圧がかかる
+ *   （切替弁は器具の側に切り替えておくので、反対側にはかからない）
+ * 数え方は src/solve-core.ts の TreeBuilder と同じ
+ */
+export function pressurizedParts(
+  paths: Map<number, Step[]>,
+  input: SolveInput,
+  catalog: Catalog,
+): { parts: Set<string>; lines: boolean[] } {
+  const ref = new Map(catalog.parts.map((c) => [c.id, c]));
+  const manual = (part: Part) => ref.get(part.partRef)?.traits.includes("manual_valve") ?? false;
+  const stops = input.lines.map((l) => stopsFlow(l, catalog));
+  const parts = new Set<string>();
+  stops.forEach((s, i) => {
+    if (s) for (const step of paths.get(i) ?? []) parts.add(step.part.id);
+  });
+  const onStops = new Set(parts);
+  const lines = input.lines.map((_, i) => stops[i]!);
+  for (const [i, path] of paths) {
+    if (stops[i]) continue;
+    let pr = false;
+    let prev: Part | undefined;
+    for (const step of path) {
+      pr = onStops.has(step.part.id) || (pr && !!prev && !manual(prev));
+      if (pr) parts.add(step.part.id);
+      prev = step.part;
+    }
+    lines[i] = pr && !!prev && !manual(prev);
+  }
+  return { parts, lines };
+}
 
 const isBranch = (part: Part) => part.category === "tee" || part.category === "diverter_valve";
 
@@ -337,16 +377,28 @@ export function lint(
     add("replaceable_sequence", PENALTY.replaceableSequence, `${r.steps.length}点の並びは「${r.with.name}」1点で置き換えられます`, ids);
   }
 
-  // 常に水圧がかかる区間の弱点。水を出し止めする器具（自動弁など）を使う間は蛇口を開けたままにするので、
-  // その器具への経路と、チーズで分けた場合はそこから先のすべての枝に常に水圧がかかる
-  const pressurized = new Set<string>();
-  const stops = input.lines.map((l) => stopsFlow(l, catalog));
-  if (stops.some(Boolean) && p.parts.some((x) => x.category === "tee")) {
-    p.parts.forEach((x) => pressurized.add(x.id));
-  } else {
-    stops.forEach((s, i) => {
-      if (s) for (const step of paths.get(i) ?? []) pressurized.add(step.part.id);
+  // 常に水圧がかかる区間の弱点（数え方は pressurizedParts）
+  const { parts: pressurized, lines: linePressurized } = pressurizedParts(paths, input, catalog);
+  // その区間は、ねじでつなぐ（2026-12-10 利用者の決定）。ワンタッチ・差し込みのつなぎ目を指摘する
+  const pushFits = new Set<string>();
+  for (const [i, path] of paths) {
+    path.forEach((step, k) => {
+      const prev = path[k - 1];
+      const from = prev ? portThread(prev.part, prev.outPort) : input.faucet;
+      if (pressurized.has(step.part.id) && (isPushFit(from) || isPushFit(portThread(step.part, step.inPort)))) pushFits.add(step.part.id);
     });
+    const last = path[path.length - 1];
+    if (linePressurized[i] && isPushFit(last ? portThread(last.part, last.outPort) : input.faucet)) pushFits.add(`line:${i}`);
+  }
+  for (const id of pushFits) {
+    const part = p.parts.find((x) => x.id === id);
+    const where = part ? `「${ref.get(part.partRef)?.name ?? part.partRef}」の入口` : `つなぐ先${Number(id.slice(5)) + 1}の受け口`;
+    add(
+      "push_fit_under_pressure",
+      PENALTY.pushFitUnderPressure,
+      `${where}は、ワンタッチか差し込みでつないでいて、常に水圧がかかる区間にあります。この区間はねじでつないでください`,
+      part ? [part.id] : [],
+    );
   }
   for (const part of p.parts) {
     const c = ref.get(part.partRef);
