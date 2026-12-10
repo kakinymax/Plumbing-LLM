@@ -36,6 +36,11 @@ describe("器具に書いてあるねじの表記を読む", () => {
     expect(ok("ホース内径15")).toEqual({ standard: "hose_barb", gender: "female", nominalSize: "15" });
   });
 
+  it("ねじの無い蛇口", () => {
+    expect(ok("ねじ無し")).toEqual({ standard: "faucet_plain", gender: "male", nominalSize: "14-18" });
+    expect(ok("先にねじが無い横水栓")).toEqual({ standard: "faucet_plain", gender: "male", nominalSize: "14-18" });
+  });
+
   it("おす・めすが決まらないときは、確かめるよう返す。蛇口は既定でおねじ", () => {
     expect(err("PT1/2")).toMatch(/おねじ.*めねじ/);
     expect(err("G1/2")).toMatch(/おねじ.*めねじ/);

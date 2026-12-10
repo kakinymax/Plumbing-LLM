@@ -74,7 +74,8 @@ export function tracePaths(p: Pick<Proposal, "parts" | "connections">): Map<numb
 const portThread = (part: Part, portId: string): Thread | undefined =>
   part.ports.find((x) => x.id === portId)?.thread;
 
-const isPushFit = (t: Thread | undefined) => t?.standard === "hose_quick" || t?.standard === "hose_barb";
+/** ねじでないつなぎ目（ワンタッチ・差し込み・ねじの無い蛇口にかぶせるニップル） */
+const isPushFit = (t: Thread | undefined) => t?.standard === "hose_quick" || t?.standard === "hose_barb" || t?.standard === "faucet_plain";
 
 /**
  * 常に水圧がかかる部品と、ラインの末端（器具の受け口）。

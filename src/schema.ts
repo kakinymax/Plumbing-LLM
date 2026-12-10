@@ -7,9 +7,10 @@ import { z } from "zod";
  * - W26: 横水栓の吐水口ねじ（W26 山20）
  * - G: 管用平行ねじ / R: 管用テーパおねじ / Rc: 管用テーパめねじ
  * - hose_quick: 散水ホース用のワンタッチ接続（ねじではないが接続規格として扱う）
+ * - faucet_plain: 先にねじが無い蛇口の先（横水栓・万能ホーム水栓）。蛇口ニップルをバンドで締めて付ける
  * - hose_barb: ホースの差し込み（＋バンド）
  */
-export const ThreadStandard = z.enum(["W26", "G", "R", "Rc", "hose_quick", "hose_barb"]);
+export const ThreadStandard = z.enum(["W26", "G", "R", "Rc", "hose_quick", "hose_barb", "faucet_plain"]);
 export type ThreadStandard = z.infer<typeof ThreadStandard>;
 
 /** おねじ／めねじ。ホース差し込み口は male、ホースの内側は female として扱う */
@@ -18,7 +19,7 @@ export type Gender = z.infer<typeof Gender>;
 
 /**
  * 接続口のねじ。nominalSize は呼び径。
- * W26 は "W26"、G は "3/8" "1/2" "3/4" "1"、R/Rc はそれに "1/8" "1/4" を加えたもの、hose_quick は "std"、hose_barb はホース内径（"15" など）。
+ * W26 は "W26"、G は "3/8" "1/2" "3/4" "1"、R/Rc はそれに "1/8" "1/4" を加えたもの、hose_quick は "std"、hose_barb はホース内径（"15" など）、faucet_plain は蛇口の先の外径の範囲（"14-18"）。
  */
 export const Thread = z.object({
   standard: ThreadStandard,

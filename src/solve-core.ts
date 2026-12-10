@@ -39,7 +39,7 @@ const isBranch = (p: CatalogPart) => p.category === "tee" || p.category === "div
 const isValve = (p: CatalogPart) => p.category.endsWith("_valve");
 const threadKey = (t: Thread) => `${t.standard}/${t.gender}/${t.nominalSize}`;
 /** ワンタッチや差し込みのつなぎ目。常に水圧がかかる区間には使わない（2026-12-10 利用者の決定） */
-export const isPushFit = (t: Thread) => t.standard === "hose_quick" || t.standard === "hose_barb";
+export const isPushFit = (t: Thread) => t.standard === "hose_quick" || t.standard === "hose_barb" || t.standard === "faucet_plain";
 /** 手で開け閉めする弁（止水栓・切替弁）。水を出し止めする器具へ向かわない枝では、ここより先は常には水圧がかからない */
 const isManualValve = (p: CatalogPart) => p.traits.includes("manual_valve");
 
@@ -745,7 +745,8 @@ export function solveUncached(input: SolveInput, catalog: Catalog): SolveResult 
 function noRouteMessage(input: SolveInput, catalog: Catalog, stops: boolean[]): string {
   if (!stops.some(Boolean)) return "この前提でつながる構成が見つかりませんでした";
   const why: string[] = [];
-  if (isPushFit(input.faucet)) why.push("蛇口の先がねじではありません（ワンタッチや差し込みでしか付けられません）");
+  if (input.faucet.standard === "faucet_plain") why.push("蛇口の先にねじが無く、蛇口ニップルをかぶせてバンドで締めるしか付け方がありません。タイマーや電磁弁をつけるには、先にねじのある蛇口が要ります");
+  else if (isPushFit(input.faucet)) why.push("蛇口の先がねじではありません（ワンタッチや差し込みでしか付けられません）");
   input.lines.forEach((l, i) => {
     const inlets = lineInlets(input, i, catalog) ?? [];
     if (stops[i] && inlets.length > 0 && inlets.every(isPushFit)) {

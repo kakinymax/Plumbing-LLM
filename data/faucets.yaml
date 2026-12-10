@@ -12,6 +12,12 @@ faucets:
     identify: >-
       先端のねじの外径が約26mm で、ねじ山の間隔が約1.8mm。
       外径は W26 とほぼ同じなので、太さだけでは見分けられない。ホースをつなぐ横水栓の先端ならこちら。
+  - id: garden_plain
+    name: 先にねじが無い横水栓・万能ホーム水栓（外径 14〜18mm）
+    outlet: { standard: faucet_plain, gender: male, nominalSize: "14-18" }
+    identify: >-
+      先端にねじ山が無く、つるっとしているか、少しふくらんでいる。先端の外側の太さ（直径）が約14〜18mm。
+      蛇口ニップルをかぶせてバンドで締めて付けるので、タイマーや電磁弁（常に水圧がかかる）はつなげない。
   - id: swivel_w26
     name: 首が回る蛇口の、パイプを外した根元（W26 山20）
     outlet: { standard: W26, gender: male, nominalSize: W26 }

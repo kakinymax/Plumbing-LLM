@@ -36,7 +36,7 @@ describe("MCP サーバー", () => {
   it("list_requirements の選択肢は、蛇口とつなぐ先の一覧データから作る", async () => {
     const r = (await call("list_requirements")).json();
     const faucetQ = r.questions.find((q: { field: string }) => q.field === "faucet");
-    expect(faucetQ.options).toHaveLength(3);
+    expect(faucetQ.options).toHaveLength(4);
     for (const o of faucetQ.options) expect(o.identify).toBeTruthy();
     const linesQ = r.questions.find((q: { field: string }) => q.field === "lines");
     expect(linesQ.options.map((o: { value: { kind: string } }) => o.value.kind)).toEqual(

@@ -937,3 +937,17 @@ evidence:
     quote: "SFRS-2010 SFRS型 異径ソケット A呼称20×10 B呼称¾×⅜"
     checked: 2026-12-10
     note: 総合カタログ VOL63 価格改定版（2026-2027年度版） の 462 ページ。Gemini が表にし、ページ画像で確認。ねじ規格は図面の「Rねじ」「Gねじ」などの見出し、径は表の呼び径から
+  - part: fc_plain_quick
+    maker: タカギ
+    product: バンド付蛇口ニップル G064CG
+    url: https://www.takagi.co.jp/catalog/
+    quote: 横水栓 万能ホーム水栓 適合蛇口サイズ 14-18mm G064CG
+    checked: 2026-12-10
+    note: HI総合カタログ2026 p.38「蛇口パーツ適合一覧」（人が保存した PDF をページの画像で確認）。蛇口ニップルの章で、出口はコネクターにつなぐニップル
+  - part: sv_g12
+    maker: カクダイ
+    product: ボールバルブ（両ナットつき） 6505
+    url: https://ebook.kakudai.jp/library/books/sougou_catalog/book/#target/page_no=526
+    quote: 6505 G½ G½
+    checked: 2026-12-10
+    note: 総合カタログ 2026-2027 p.524「一般小型ボールバルブ」（ページの画像で確認）。図で両側がナット（めねじ）。パッキン付き、両方向通水可能
