@@ -601,3 +601,339 @@ evidence:
     quote: "568-327 G¾(内ネジ)"
     checked: 2026-12-10
     note: 総合カタログ 2026-2027 の 790 ページ。Gemini が表にし、ページ画像で確認。おす・めすは図面と写真から判断
+  - part: g_hb_r12m_barb15m
+    maker: カクダイ
+    product: ホースアダプター 613-30-15×1/2
+    url: https://ebook.kakudai.jp/library/books/sougou_catalog/book/#target/page_no=596
+    quote: "613-30-15×1/2 R½ 品番のうしろは適用ホース内径(ミリ)×呼"
+    checked: 2026-12-10
+    note: 総合カタログ 2026-2027 の 594 ページ。ページ画像で確認。ホース側はニップルをホースに差し込み、バンドではなく付属のフクロナットとスリーブで締める
+  - part: g_rd_r14m_r12m
+    maker: オンダ製作所
+    product: 異径ニップル 両テーパ OS-024M
+    url: https://www.catalabo.org/cgi-bin/openCatalog.cgi?clcode=0425_SOUKATA&pageId=478
+    quote: "OS-024M 異径ニップル 両テーパ ¼×½"
+    checked: 2026-12-10
+    note: 総合カタログ VOL63 価格改定版（2026-2027年度版） の 433 ページ。Gemini が表にし、ページ画像で確認。ねじ規格は図面の「Rねじ」「Gねじ」などの見出し、径は表の呼び径から
+  - part: g_rd_r14m_r38m
+    maker: オンダ製作所
+    product: 異径ニップル 両テーパ OS-089M
+    url: https://www.catalabo.org/cgi-bin/openCatalog.cgi?clcode=0425_SOUKATA&pageId=478
+    quote: "OS-089M 異径ニップル 両テーパ ¼×⅜"
+    checked: 2026-12-10
+    note: 総合カタログ VOL63 価格改定版（2026-2027年度版） の 433 ページ。Gemini が表にし、ページ画像で確認。ねじ規格は図面の「Rねじ」「Gねじ」などの見出し、径は表の呼び径から
+  - part: g_rd_r38m_r14m
+    maker: オンダ製作所
+    product: 異径ニップル 両テーパ OS-089M
+    url: https://www.catalabo.org/cgi-bin/openCatalog.cgi?clcode=0425_SOUKATA&pageId=478
+    quote: "OS-089M 異径ニップル 両テーパ ¼×⅜"
+    checked: 2026-12-10
+    note: 総合カタログ VOL63 価格改定版（2026-2027年度版） の 433 ページ。Gemini が表にし、ページ画像で確認。ねじ規格は図面の「Rねじ」「Gねじ」などの見出し、径は表の呼び径から
+  - part: g_rd_r12m_rc14f
+    maker: オンダ製作所
+    product: 砲金ブッシング OT-143
+    url: https://www.catalabo.org/cgi-bin/openCatalog.cgi?clcode=0425_SOUKATA&pageId=495
+    quote: "OT-143 砲金ブッシング RねじA・RcねじB ½×¼"
+    checked: 2026-12-10
+    note: 総合カタログ VOL63 価格改定版（2026-2027年度版） の 450 ページ。Gemini が表にし、ページ画像で確認。ねじ規格は図面の「Rねじ」「Gねじ」などの見出し、径は表の呼び径から
+  - part: g_rd_r12m_rc18f
+    maker: オンダ製作所
+    product: 砲金ブッシング OT-142
+    url: https://www.catalabo.org/cgi-bin/openCatalog.cgi?clcode=0425_SOUKATA&pageId=495
+    quote: "OT-142 砲金ブッシング RねじA・RcねじB ½×⅛"
+    checked: 2026-12-10
+    note: 総合カタログ VOL63 価格改定版（2026-2027年度版） の 450 ページ。Gemini が表にし、ページ画像で確認。ねじ規格は図面の「Rねじ」「Gねじ」などの見出し、径は表の呼び径から
+  - part: g_rd_r12m_rc38f
+    maker: オンダ製作所
+    product: 砲金ブッシング OT-144
+    url: https://www.catalabo.org/cgi-bin/openCatalog.cgi?clcode=0425_SOUKATA&pageId=495
+    quote: "OT-144 砲金ブッシング RねじA・RcねじB ½×⅜"
+    checked: 2026-12-10
+    note: 総合カタログ VOL63 価格改定版（2026-2027年度版） の 450 ページ。Gemini が表にし、ページ画像で確認。ねじ規格は図面の「Rねじ」「Gねじ」などの見出し、径は表の呼び径から
+  - part: g_rd_r14m_rc18f
+    maker: オンダ製作所
+    product: 砲金ブッシング OT-139
+    url: https://www.catalabo.org/cgi-bin/openCatalog.cgi?clcode=0425_SOUKATA&pageId=495
+    quote: "OT-139 砲金ブッシング RねじA・RcねじB ¼×⅛"
+    checked: 2026-12-10
+    note: 総合カタログ VOL63 価格改定版（2026-2027年度版） の 450 ページ。Gemini が表にし、ページ画像で確認。ねじ規格は図面の「Rねじ」「Gねじ」などの見出し、径は表の呼び径から
+  - part: g_rd_r1m_rc12f
+    maker: オンダ製作所
+    product: 砲金ブッシング OT-082
+    url: https://www.catalabo.org/cgi-bin/openCatalog.cgi?clcode=0425_SOUKATA&pageId=495
+    quote: "OT-082 砲金ブッシング RねじA・RcねじB 1×½"
+    checked: 2026-12-10
+    note: 総合カタログ VOL63 価格改定版（2026-2027年度版） の 450 ページ。Gemini が表にし、ページ画像で確認。ねじ規格は図面の「Rねじ」「Gねじ」などの見出し、径は表の呼び径から
+  - part: g_rd_r1m_rc34f
+    maker: オンダ製作所
+    product: 砲金ブッシング OT-146
+    url: https://www.catalabo.org/cgi-bin/openCatalog.cgi?clcode=0425_SOUKATA&pageId=495
+    quote: "OT-146 砲金ブッシング RねじA・RcねじB 1×¾"
+    checked: 2026-12-10
+    note: 総合カタログ VOL63 価格改定版（2026-2027年度版） の 450 ページ。Gemini が表にし、ページ画像で確認。ねじ規格は図面の「Rねじ」「Gねじ」などの見出し、径は表の呼び径から
+  - part: g_rd_r34m_rc12f
+    maker: オンダ製作所
+    product: 砲金ブッシング OT-081
+    url: https://www.catalabo.org/cgi-bin/openCatalog.cgi?clcode=0425_SOUKATA&pageId=495
+    quote: "OT-081 砲金ブッシング RねじA・RcねじB ¾×½"
+    checked: 2026-12-10
+    note: 総合カタログ VOL63 価格改定版（2026-2027年度版） の 450 ページ。Gemini が表にし、ページ画像で確認。ねじ規格は図面の「Rねじ」「Gねじ」などの見出し、径は表の呼び径から
+  - part: g_rd_r34m_rc14f
+    maker: オンダ製作所
+    product: 砲金ブッシング OT-138
+    url: https://www.catalabo.org/cgi-bin/openCatalog.cgi?clcode=0425_SOUKATA&pageId=495
+    quote: "OT-138 砲金ブッシング RねじA・RcねじB ¾×¼"
+    checked: 2026-12-10
+    note: 総合カタログ VOL63 価格改定版（2026-2027年度版） の 450 ページ。Gemini が表にし、ページ画像で確認。ねじ規格は図面の「Rねじ」「Gねじ」などの見出し、径は表の呼び径から
+  - part: g_rd_r34m_rc38f
+    maker: オンダ製作所
+    product: 砲金ブッシング OT-145
+    url: https://www.catalabo.org/cgi-bin/openCatalog.cgi?clcode=0425_SOUKATA&pageId=495
+    quote: "OT-145 砲金ブッシング RねじA・RcねじB ¾×⅜"
+    checked: 2026-12-10
+    note: 総合カタログ VOL63 価格改定版（2026-2027年度版） の 450 ページ。Gemini が表にし、ページ画像で確認。ねじ規格は図面の「Rねじ」「Gねじ」などの見出し、径は表の呼び径から
+  - part: g_rd_r38m_rc14f
+    maker: オンダ製作所
+    product: 砲金ブッシング OT-141
+    url: https://www.catalabo.org/cgi-bin/openCatalog.cgi?clcode=0425_SOUKATA&pageId=495
+    quote: "OT-141 砲金ブッシング RねじA・RcねじB ⅜×¼"
+    checked: 2026-12-10
+    note: 総合カタログ VOL63 価格改定版（2026-2027年度版） の 450 ページ。Gemini が表にし、ページ画像で確認。ねじ規格は図面の「Rねじ」「Gねじ」などの見出し、径は表の呼び径から
+  - part: g_rd_r38m_rc18f
+    maker: オンダ製作所
+    product: 砲金ブッシング OT-140
+    url: https://www.catalabo.org/cgi-bin/openCatalog.cgi?clcode=0425_SOUKATA&pageId=495
+    quote: "OT-140 砲金ブッシング RねじA・RcねじB ⅜×⅛"
+    checked: 2026-12-10
+    note: 総合カタログ VOL63 価格改定版（2026-2027年度版） の 450 ページ。Gemini が表にし、ページ画像で確認。ねじ規格は図面の「Rねじ」「Gねじ」などの見出し、径は表の呼び径から
+  - part: g_rd_rc12f_r1m
+    maker: オンダ製作所
+    product: 砲金ブッシング OT-082
+    url: https://www.catalabo.org/cgi-bin/openCatalog.cgi?clcode=0425_SOUKATA&pageId=495
+    quote: "OT-082 砲金ブッシング RねじA・RcねじB 1×½"
+    checked: 2026-12-10
+    note: 総合カタログ VOL63 価格改定版（2026-2027年度版） の 450 ページ。Gemini が表にし、ページ画像で確認。ねじ規格は図面の「Rねじ」「Gねじ」などの見出し、径は表の呼び径から
+  - part: g_rd_rc12f_r34m
+    maker: オンダ製作所
+    product: 砲金ブッシング OT-081
+    url: https://www.catalabo.org/cgi-bin/openCatalog.cgi?clcode=0425_SOUKATA&pageId=495
+    quote: "OT-081 砲金ブッシング RねじA・RcねじB ¾×½"
+    checked: 2026-12-10
+    note: 総合カタログ VOL63 価格改定版（2026-2027年度版） の 450 ページ。Gemini が表にし、ページ画像で確認。ねじ規格は図面の「Rねじ」「Gねじ」などの見出し、径は表の呼び径から
+  - part: g_rd_rc14f_r12m
+    maker: オンダ製作所
+    product: 砲金ブッシング OT-143
+    url: https://www.catalabo.org/cgi-bin/openCatalog.cgi?clcode=0425_SOUKATA&pageId=495
+    quote: "OT-143 砲金ブッシング RねじA・RcねじB ½×¼"
+    checked: 2026-12-10
+    note: 総合カタログ VOL63 価格改定版（2026-2027年度版） の 450 ページ。Gemini が表にし、ページ画像で確認。ねじ規格は図面の「Rねじ」「Gねじ」などの見出し、径は表の呼び径から
+  - part: g_rd_rc14f_r34m
+    maker: オンダ製作所
+    product: 砲金ブッシング OT-138
+    url: https://www.catalabo.org/cgi-bin/openCatalog.cgi?clcode=0425_SOUKATA&pageId=495
+    quote: "OT-138 砲金ブッシング RねじA・RcねじB ¾×¼"
+    checked: 2026-12-10
+    note: 総合カタログ VOL63 価格改定版（2026-2027年度版） の 450 ページ。Gemini が表にし、ページ画像で確認。ねじ規格は図面の「Rねじ」「Gねじ」などの見出し、径は表の呼び径から
+  - part: g_rd_rc14f_r38m
+    maker: オンダ製作所
+    product: 砲金ブッシング OT-141
+    url: https://www.catalabo.org/cgi-bin/openCatalog.cgi?clcode=0425_SOUKATA&pageId=495
+    quote: "OT-141 砲金ブッシング RねじA・RcねじB ⅜×¼"
+    checked: 2026-12-10
+    note: 総合カタログ VOL63 価格改定版（2026-2027年度版） の 450 ページ。Gemini が表にし、ページ画像で確認。ねじ規格は図面の「Rねじ」「Gねじ」などの見出し、径は表の呼び径から
+  - part: g_rd_rc18f_r12m
+    maker: オンダ製作所
+    product: 砲金ブッシング OT-142
+    url: https://www.catalabo.org/cgi-bin/openCatalog.cgi?clcode=0425_SOUKATA&pageId=495
+    quote: "OT-142 砲金ブッシング RねじA・RcねじB ½×⅛"
+    checked: 2026-12-10
+    note: 総合カタログ VOL63 価格改定版（2026-2027年度版） の 450 ページ。Gemini が表にし、ページ画像で確認。ねじ規格は図面の「Rねじ」「Gねじ」などの見出し、径は表の呼び径から
+  - part: g_rd_rc18f_r14m
+    maker: オンダ製作所
+    product: 砲金ブッシング OT-139
+    url: https://www.catalabo.org/cgi-bin/openCatalog.cgi?clcode=0425_SOUKATA&pageId=495
+    quote: "OT-139 砲金ブッシング RねじA・RcねじB ¼×⅛"
+    checked: 2026-12-10
+    note: 総合カタログ VOL63 価格改定版（2026-2027年度版） の 450 ページ。Gemini が表にし、ページ画像で確認。ねじ規格は図面の「Rねじ」「Gねじ」などの見出し、径は表の呼び径から
+  - part: g_rd_rc18f_r38m
+    maker: オンダ製作所
+    product: 砲金ブッシング OT-140
+    url: https://www.catalabo.org/cgi-bin/openCatalog.cgi?clcode=0425_SOUKATA&pageId=495
+    quote: "OT-140 砲金ブッシング RねじA・RcねじB ⅜×⅛"
+    checked: 2026-12-10
+    note: 総合カタログ VOL63 価格改定版（2026-2027年度版） の 450 ページ。Gemini が表にし、ページ画像で確認。ねじ規格は図面の「Rねじ」「Gねじ」などの見出し、径は表の呼び径から
+  - part: g_rd_rc34f_r1m
+    maker: オンダ製作所
+    product: 砲金ブッシング OT-146
+    url: https://www.catalabo.org/cgi-bin/openCatalog.cgi?clcode=0425_SOUKATA&pageId=495
+    quote: "OT-146 砲金ブッシング RねじA・RcねじB 1×¾"
+    checked: 2026-12-10
+    note: 総合カタログ VOL63 価格改定版（2026-2027年度版） の 450 ページ。Gemini が表にし、ページ画像で確認。ねじ規格は図面の「Rねじ」「Gねじ」などの見出し、径は表の呼び径から
+  - part: g_rd_rc38f_r12m
+    maker: オンダ製作所
+    product: 砲金ブッシング OT-144
+    url: https://www.catalabo.org/cgi-bin/openCatalog.cgi?clcode=0425_SOUKATA&pageId=495
+    quote: "OT-144 砲金ブッシング RねじA・RcねじB ½×⅜"
+    checked: 2026-12-10
+    note: 総合カタログ VOL63 価格改定版（2026-2027年度版） の 450 ページ。Gemini が表にし、ページ画像で確認。ねじ規格は図面の「Rねじ」「Gねじ」などの見出し、径は表の呼び径から
+  - part: g_rd_rc38f_r34m
+    maker: オンダ製作所
+    product: 砲金ブッシング OT-145
+    url: https://www.catalabo.org/cgi-bin/openCatalog.cgi?clcode=0425_SOUKATA&pageId=495
+    quote: "OT-145 砲金ブッシング RねじA・RcねじB ¾×⅜"
+    checked: 2026-12-10
+    note: 総合カタログ VOL63 価格改定版（2026-2027年度版） の 450 ページ。Gemini が表にし、ページ画像で確認。ねじ規格は図面の「Rねじ」「Gねじ」などの見出し、径は表の呼び径から
+  - part: g_cp_rc14f_rc14f
+    maker: オンダ製作所
+    product: SFU型 ユニオン SFU-08
+    url: https://www.catalabo.org/cgi-bin/openCatalog.cgi?clcode=0425_SOUKATA&pageId=511
+    quote: "SFU-08 SFU型 ユニオン A呼称8 B呼称¼"
+    checked: 2026-12-10
+    note: 総合カタログ VOL63 価格改定版（2026-2027年度版） の 466 ページ。Gemini が表にし、ページ画像で確認。ねじ規格は図面の「Rねじ」「Gねじ」などの見出し、径は表の呼び径から
+  - part: g_rd_r14m_r18m
+    maker: オンダ製作所
+    product: SFRN型 異径六角ニップル SFRN-0806
+    url: https://www.catalabo.org/cgi-bin/openCatalog.cgi?clcode=0425_SOUKATA&pageId=513
+    quote: "SFRN-0806 SFRN型 異径六角ニップル A呼称8×6 B呼称¼×⅛"
+    checked: 2026-12-10
+    note: 総合カタログ VOL63 価格改定版（2026-2027年度版） の 468 ページ。Gemini が表にし、ページ画像で確認。ねじ規格は図面の「Rねじ」「Gねじ」などの見出し、径は表の呼び径から
+  - part: g_rd_r18m_r14m
+    maker: オンダ製作所
+    product: SFRN型 異径六角ニップル SFRN-0806
+    url: https://www.catalabo.org/cgi-bin/openCatalog.cgi?clcode=0425_SOUKATA&pageId=513
+    quote: "SFRN-0806 SFRN型 異径六角ニップル A呼称8×6 B呼称¼×⅛"
+    checked: 2026-12-10
+    note: 総合カタログ VOL63 価格改定版（2026-2027年度版） の 468 ページ。Gemini が表にし、ページ画像で確認。ねじ規格は図面の「Rねじ」「Gねじ」などの見出し、径は表の呼び径から
+  - part: g_rd_r18m_r38m
+    maker: オンダ製作所
+    product: SFRN型 異径六角ニップル SFRN-1006
+    url: https://www.catalabo.org/cgi-bin/openCatalog.cgi?clcode=0425_SOUKATA&pageId=513
+    quote: "SFRN-1006 SFRN型 異径六角ニップル A呼称10×6 B呼称⅜×⅛"
+    checked: 2026-12-10
+    note: 総合カタログ VOL63 価格改定版（2026-2027年度版） の 468 ページ。Gemini が表にし、ページ画像で確認。ねじ規格は図面の「Rねじ」「Gねじ」などの見出し、径は表の呼び径から
+  - part: g_rd_r1m_rc14f
+    maker: オンダ製作所
+    product: SFB型 ブッシング SFB-2508
+    url: https://www.catalabo.org/cgi-bin/openCatalog.cgi?clcode=0425_SOUKATA&pageId=514
+    quote: "SFB-2508 SFB型 ブッシング A呼称25×8 B呼称1×¼"
+    checked: 2026-12-10
+    note: 総合カタログ VOL63 価格改定版（2026-2027年度版） の 469 ページ。Gemini が表にし、ページ画像で確認。ねじ規格は図面の「Rねじ」「Gねじ」などの見出し、径は表の呼び径から
+  - part: g_rd_r1m_rc38f
+    maker: オンダ製作所
+    product: SFB型 ブッシング SFB-2510
+    url: https://www.catalabo.org/cgi-bin/openCatalog.cgi?clcode=0425_SOUKATA&pageId=514
+    quote: "SFB-2510 SFB型 ブッシング A呼称25×10 B呼称1×⅜"
+    checked: 2026-12-10
+    note: 総合カタログ VOL63 価格改定版（2026-2027年度版） の 469 ページ。Gemini が表にし、ページ画像で確認。ねじ規格は図面の「Rねじ」「Gねじ」などの見出し、径は表の呼び径から
+  - part: g_rd_r34m_rc18f
+    maker: オンダ製作所
+    product: SFB型 ブッシング SFB-2006
+    url: https://www.catalabo.org/cgi-bin/openCatalog.cgi?clcode=0425_SOUKATA&pageId=514
+    quote: "SFB-2006 SFB型 ブッシング A呼称20×6 B呼称¾×⅛"
+    checked: 2026-12-10
+    note: 総合カタログ VOL63 価格改定版（2026-2027年度版） の 469 ページ。Gemini が表にし、ページ画像で確認。ねじ規格は図面の「Rねじ」「Gねじ」などの見出し、径は表の呼び径から
+  - part: g_rd_r38m_r18m
+    maker: オンダ製作所
+    product: SFRN型 異径六角ニップル SFRN-1006
+    url: https://www.catalabo.org/cgi-bin/openCatalog.cgi?clcode=0425_SOUKATA&pageId=513
+    quote: "SFRN-1006 SFRN型 異径六角ニップル A呼称10×6 B呼称⅜×⅛"
+    checked: 2026-12-10
+    note: 総合カタログ VOL63 価格改定版（2026-2027年度版） の 468 ページ。Gemini が表にし、ページ画像で確認。ねじ規格は図面の「Rねじ」「Gねじ」などの見出し、径は表の呼び径から
+  - part: g_rd_rc14f_r1m
+    maker: オンダ製作所
+    product: SFB型 ブッシング SFB-2508
+    url: https://www.catalabo.org/cgi-bin/openCatalog.cgi?clcode=0425_SOUKATA&pageId=514
+    quote: "SFB-2508 SFB型 ブッシング A呼称25×8 B呼称1×¼"
+    checked: 2026-12-10
+    note: 総合カタログ VOL63 価格改定版（2026-2027年度版） の 469 ページ。Gemini が表にし、ページ画像で確認。ねじ規格は図面の「Rねじ」「Gねじ」などの見出し、径は表の呼び径から
+  - part: g_rd_rc14f_rc12f
+    maker: オンダ製作所
+    product: SFRS型 異径ソケット SFRS-1508
+    url: https://www.catalabo.org/cgi-bin/openCatalog.cgi?clcode=0425_SOUKATA&pageId=507
+    quote: "SFRS-1508 SFRS型 異径ソケット A呼称15×8 B呼称½×¼"
+    checked: 2026-12-10
+    note: 総合カタログ VOL63 価格改定版（2026-2027年度版） の 462 ページ。Gemini が表にし、ページ画像で確認。ねじ規格は図面の「Rねじ」「Gねじ」などの見出し、径は表の呼び径から
+  - part: g_rd_rc14f_rc18f
+    maker: オンダ製作所
+    product: SFRS型 異径ソケット SFRS-0806
+    url: https://www.catalabo.org/cgi-bin/openCatalog.cgi?clcode=0425_SOUKATA&pageId=507
+    quote: "SFRS-0806 SFRS型 異径ソケット A呼称8×6 B呼称¼×⅛"
+    checked: 2026-12-10
+    note: 総合カタログ VOL63 価格改定版（2026-2027年度版） の 462 ページ。Gemini が表にし、ページ画像で確認。ねじ規格は図面の「Rねじ」「Gねじ」などの見出し、径は表の呼び径から
+  - part: g_rd_rc14f_rc34f
+    maker: オンダ製作所
+    product: SFRS型 異径ソケット SFRS-2008
+    url: https://www.catalabo.org/cgi-bin/openCatalog.cgi?clcode=0425_SOUKATA&pageId=507
+    quote: "SFRS-2008 SFRS型 異径ソケット A呼称20×8 B呼称¾×¼"
+    checked: 2026-12-10
+    note: 総合カタログ VOL63 価格改定版（2026-2027年度版） の 462 ページ。Gemini が表にし、ページ画像で確認。ねじ規格は図面の「Rねじ」「Gねじ」などの見出し、径は表の呼び径から
+  - part: g_rd_rc14f_rc38f
+    maker: オンダ製作所
+    product: SFRS型 異径ソケット SFRS-1008
+    url: https://www.catalabo.org/cgi-bin/openCatalog.cgi?clcode=0425_SOUKATA&pageId=507
+    quote: "SFRS-1008 SFRS型 異径ソケット A呼称10×8 B呼称⅜×¼"
+    checked: 2026-12-10
+    note: 総合カタログ VOL63 価格改定版（2026-2027年度版） の 462 ページ。Gemini が表にし、ページ画像で確認。ねじ規格は図面の「Rねじ」「Gねじ」などの見出し、径は表の呼び径から
+  - part: g_rd_rc18f_r34m
+    maker: オンダ製作所
+    product: SFB型 ブッシング SFB-2006
+    url: https://www.catalabo.org/cgi-bin/openCatalog.cgi?clcode=0425_SOUKATA&pageId=514
+    quote: "SFB-2006 SFB型 ブッシング A呼称20×6 B呼称¾×⅛"
+    checked: 2026-12-10
+    note: 総合カタログ VOL63 価格改定版（2026-2027年度版） の 469 ページ。Gemini が表にし、ページ画像で確認。ねじ規格は図面の「Rねじ」「Gねじ」などの見出し、径は表の呼び径から
+  - part: g_rd_rc18f_rc14f
+    maker: オンダ製作所
+    product: SFRS型 異径ソケット SFRS-0806
+    url: https://www.catalabo.org/cgi-bin/openCatalog.cgi?clcode=0425_SOUKATA&pageId=507
+    quote: "SFRS-0806 SFRS型 異径ソケット A呼称8×6 B呼称¼×⅛"
+    checked: 2026-12-10
+    note: 総合カタログ VOL63 価格改定版（2026-2027年度版） の 462 ページ。Gemini が表にし、ページ画像で確認。ねじ規格は図面の「Rねじ」「Gねじ」などの見出し、径は表の呼び径から
+  - part: g_rd_rc18f_rc38f
+    maker: オンダ製作所
+    product: SFRS型 異径ソケット SFRS-1006
+    url: https://www.catalabo.org/cgi-bin/openCatalog.cgi?clcode=0425_SOUKATA&pageId=507
+    quote: "SFRS-1006 SFRS型 異径ソケット A呼称10×6 B呼称⅜×⅛"
+    checked: 2026-12-10
+    note: 総合カタログ VOL63 価格改定版（2026-2027年度版） の 462 ページ。Gemini が表にし、ページ画像で確認。ねじ規格は図面の「Rねじ」「Gねじ」などの見出し、径は表の呼び径から
+  - part: g_rd_rc34f_rc14f
+    maker: オンダ製作所
+    product: SFRS型 異径ソケット SFRS-2008
+    url: https://www.catalabo.org/cgi-bin/openCatalog.cgi?clcode=0425_SOUKATA&pageId=507
+    quote: "SFRS-2008 SFRS型 異径ソケット A呼称20×8 B呼称¾×¼"
+    checked: 2026-12-10
+    note: 総合カタログ VOL63 価格改定版（2026-2027年度版） の 462 ページ。Gemini が表にし、ページ画像で確認。ねじ規格は図面の「Rねじ」「Gねじ」などの見出し、径は表の呼び径から
+  - part: g_rd_rc34f_rc38f
+    maker: オンダ製作所
+    product: SFRS型 異径ソケット SFRS-2010
+    url: https://www.catalabo.org/cgi-bin/openCatalog.cgi?clcode=0425_SOUKATA&pageId=507
+    quote: "SFRS-2010 SFRS型 異径ソケット A呼称20×10 B呼称¾×⅜"
+    checked: 2026-12-10
+    note: 総合カタログ VOL63 価格改定版（2026-2027年度版） の 462 ページ。Gemini が表にし、ページ画像で確認。ねじ規格は図面の「Rねじ」「Gねじ」などの見出し、径は表の呼び径から
+  - part: g_rd_rc38f_r1m
+    maker: オンダ製作所
+    product: SFB型 ブッシング SFB-2510
+    url: https://www.catalabo.org/cgi-bin/openCatalog.cgi?clcode=0425_SOUKATA&pageId=514
+    quote: "SFB-2510 SFB型 ブッシング A呼称25×10 B呼称1×⅜"
+    checked: 2026-12-10
+    note: 総合カタログ VOL63 価格改定版（2026-2027年度版） の 469 ページ。Gemini が表にし、ページ画像で確認。ねじ規格は図面の「Rねじ」「Gねじ」などの見出し、径は表の呼び径から
+  - part: g_rd_rc38f_rc14f
+    maker: オンダ製作所
+    product: SFRS型 異径ソケット SFRS-1008
+    url: https://www.catalabo.org/cgi-bin/openCatalog.cgi?clcode=0425_SOUKATA&pageId=507
+    quote: "SFRS-1008 SFRS型 異径ソケット A呼称10×8 B呼称⅜×¼"
+    checked: 2026-12-10
+    note: 総合カタログ VOL63 価格改定版（2026-2027年度版） の 462 ページ。Gemini が表にし、ページ画像で確認。ねじ規格は図面の「Rねじ」「Gねじ」などの見出し、径は表の呼び径から
+  - part: g_rd_rc38f_rc18f
+    maker: オンダ製作所
+    product: SFRS型 異径ソケット SFRS-1006
+    url: https://www.catalabo.org/cgi-bin/openCatalog.cgi?clcode=0425_SOUKATA&pageId=507
+    quote: "SFRS-1006 SFRS型 異径ソケット A呼称10×6 B呼称⅜×⅛"
+    checked: 2026-12-10
+    note: 総合カタログ VOL63 価格改定版（2026-2027年度版） の 462 ページ。Gemini が表にし、ページ画像で確認。ねじ規格は図面の「Rねじ」「Gねじ」などの見出し、径は表の呼び径から
+  - part: g_rd_rc38f_rc34f
+    maker: オンダ製作所
+    product: SFRS型 異径ソケット SFRS-2010
+    url: https://www.catalabo.org/cgi-bin/openCatalog.cgi?clcode=0425_SOUKATA&pageId=507
+    quote: "SFRS-2010 SFRS型 異径ソケット A呼称20×10 B呼称¾×⅜"
+    checked: 2026-12-10
+    note: 総合カタログ VOL63 価格改定版（2026-2027年度版） の 462 ページ。Gemini が表にし、ページ画像で確認。ねじ規格は図面の「Rねじ」「Gねじ」などの見出し、径は表の呼び径から
