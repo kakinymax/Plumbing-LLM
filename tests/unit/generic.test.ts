@@ -17,9 +17,18 @@ const sig = (p: (typeof catalog.parts)[number]) =>
 describe("自動で用意する変換ジョイントの型", () => {
   it("ねじ規格の表から用意し、市販品は未確認の印を付ける", () => {
     expect(generated.length).toBeGreaterThan(200);
-    const w26ToR14 = catalog.parts.find((p) => p.id === "g_fc_w26w26f_r14m")!;
-    expect(w26ToR14.name).toBe("水栓継手（W26 → R1/4 おねじ）");
-    expect(w26ToR14.origin).toBe("generated");
+    const w26ToG38 = catalog.parts.find((p) => p.id === "g_fc_w26w26f_g38m")!;
+    expect(w26ToG38.name).toBe("水栓継手（W26 → G3/8 おねじ）");
+    expect(w26ToG38.origin).toBe("generated");
+  });
+
+  it("ワンタッチと W26 の相手は G だけ。テーパねじ（R/Rc）と組む型は作らない", () => {
+    // 4社のカタログに、ワンタッチや W26 を R/Rc と直接組む商品は無かった（2026-12-10）
+    const special = (s: string) => s === "hose_quick" || s === "W26";
+    for (const p of generated) {
+      const stds = p.ports.map((x) => x.thread.standard);
+      if (stds.some(special)) expect(stds.some((s) => s === "R" || s === "Rc")).toBe(false);
+    }
   });
 
   it("一覧の部品と同じ形の型は作らない", () => {
@@ -50,12 +59,11 @@ describe("自動で用意する変換ジョイントの型", () => {
   });
 
   it("「1点で置き換えられる」の指摘には、未確認の型を勧めない", () => {
-    // W26 → G1/2 → R1/2 の2点は、未確認の型「水栓継手（W26 → R1/2 おねじ）」1点と同じ形だが、指摘しない
+    // W26 → G1/2 → G3/8 の2点は、未確認の型「水栓継手（W26 → G3/8 おねじ）」1点と同じ形だが、勧めない
     const parts = [
       { id: "a", partRef: "fc_w26_g12" },
-      { id: "b", partRef: "ad_g12_r12" },
-      { id: "c", partRef: "sv_rc12" },
-      { id: "d", partRef: "g_hq_r12m_quickstdm" },
+      { id: "b", partRef: "rd_g12_g38" },
+      { id: "c", partRef: "g_hq_g38f_quickstdm" },
     ].map((x) => {
       const c = catalog.parts.find((p) => p.id === x.partRef)!;
       return { id: x.id, partRef: c.id, category: c.category, ports: c.ports };
@@ -64,12 +72,12 @@ describe("自動で用意する変換ジョイントの型", () => {
       { from: { part: "faucet", port: "outlet" }, to: { part: "a", port: "in" } },
       { from: { part: "a", port: "out" }, to: { part: "b", port: "in" } },
       { from: { part: "b", port: "out" }, to: { part: "c", port: "in" } },
-      { from: { part: "c", port: "out" }, to: { part: "d", port: "in" } },
-      { from: { part: "d", port: "out" }, to: { part: "line:0", port: "inlet" } },
+      { from: { part: "c", port: "out" }, to: { part: "line:0", port: "inlet" } },
     ];
     const input: SolveInput = { faucet: w26, lines: [{ kind: "sprinkler_hose" }], simultaneous: false };
     const r = lint({ parts, connections }, input, catalog);
-    expect(r.findings.map((f) => f.code)).not.toContain("replaceable_sequence");
+    // 3点まとめて一覧の「蛇口ニップル」1点にできる指摘は出てよいが、未確認の型は名前を出さない
+    expect(r.findings.some((f) => f.message.includes("水栓継手（W26 → G3/8"))).toBe(false);
   });
 
   it("画面では、未確認の部品に印を付けて説明する", () => {
@@ -78,7 +86,9 @@ describe("自動で用意する変換ジョイントの型", () => {
       lines: [{ kind: "auto_valve", inlet: { standard: "Rc", gender: "female", nominalSize: "1/4" } }, { kind: "sprinkler_hose" }],
       simultaneous: false,
     };
-    const html = resultHtml(solve(input, catalog).proposals, catalog, input);
+    // 裏付けのデータが増えても変わらないよう、自動で用意した型の裏付けを外した一覧で確かめる
+    const bare: Catalog = { ...catalog, parts: catalog.parts.map((p) => (p.origin === "generated" ? { ...p, evidence: [] } : p)) };
+    const html = resultHtml(solve(input, bare).proposals, bare, input);
     expect(html).toContain('<span class="tag">市販品は未確認</span>');
     expect(html).toContain("同じ形の商品が売られているかは確かめていません");
   });
@@ -96,8 +106,8 @@ describe("自動で用意する変換ジョイントの型", () => {
   });
 
   it("裏付け（data/evidence.yaml）のある型は確認済みとして扱い、印を付けない", () => {
-    const id = "g_qs_quickstdf_r14m";
-    const evidence = [{ part: id, maker: "試験", product: "試験用", url: "https://example.com/", quote: "R1/4", checked: "2026-12-09" }];
+    const id = "g_rd_rc12f_r14m";
+    const evidence = [{ part: id, maker: "試験", product: "試験用", url: "https://example.com/", quote: "Rc1/2×R1/4", checked: "2026-12-09" }];
     const withEvidence: Catalog = {
       ...catalog,
       parts: catalog.parts.map((p) => (p.id === id ? { ...p, evidence } : p.origin === "generated" ? { ...p, evidence: [] } : p)),
