@@ -42,11 +42,20 @@ export const SolveInput = z.object({
   /** つなぎたいライン（1本以上） */
   lines: z
     .array(
-      z.object({
-        kind: LineKind,
-        /** 手持ちの器具の入口のねじがわかっているとき。devices.yaml の受け口の候補の代わりに使う */
-        inlet: Thread.optional(),
-      }),
+      z
+        .object({
+          /** 一覧（data/devices.yaml）の器具の id。一覧にない器具は省略し、inlet で受け口のねじを書く */
+          kind: LineKind.optional(),
+          /** 器具の呼び名（表示用。例「タイマー付き電磁弁」） */
+          name: z.string().max(40).optional(),
+          /** 器具の受け口のねじ。kind があるときは devices.yaml の受け口の候補の代わりに使う */
+          inlet: Thread.optional(),
+          /** 器具が自分で水を出し止めするか（タイマーや電磁弁）。kind があるときは devices.yaml の値の代わりに使う */
+          stopsFlow: z.boolean().optional(),
+        })
+        .refine((l) => l.kind !== undefined || l.inlet !== undefined, {
+          message: "つなぐ先は、一覧の器具（kind）か、受け口のねじ（inlet）のどちらかを書いてください",
+        }),
     )
     .min(1),
   /** 複数ラインを同時に使うか。ラインが1本なら無視する */

@@ -82,7 +82,7 @@ function nodeHtml(id: string, ctx: Ctx): string {
   }
   if (id.startsWith("line:")) {
     const line = ctx.input.lines[Number(id.slice(5))];
-    const name = ctx.catalog.devices.find((d) => d.id === line?.kind)?.name ?? line?.kind ?? id;
+    const name = line?.name ?? ctx.catalog.devices.find((d) => d.id === line?.kind)?.name ?? line?.kind ?? "器具";
     const inlet = line?.inlet ? `・入口 ${threadLabel(line.inlet)}` : "";
     return `<div class="node node-end"><span class="node-kind">つなぐ先</span><span class="node-name">${esc(name + inlet)}</span></div>`;
   }

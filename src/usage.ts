@@ -10,11 +10,11 @@ export const QUICK_BRAND_NOTE =
 
 export function usageNotes(p: Pick<Proposal, "parts">, input: Pick<SolveInput, "lines">, catalog: Catalog): string[] {
   const notes: string[] = [];
-  if (input.lines.some((l) => stopsFlow(l.kind, catalog))) {
+  if (input.lines.some((l) => stopsFlow(l, catalog))) {
     notes.push("自動弁で水やりする間は、蛇口を開けたままにします（水を出したり止めたりするのは自動弁です）。そのため、自動弁までの部品には常に水圧がかかります。");
   }
   const diverters = p.parts.filter((x) => x.category === "diverter_valve").length;
-  const autoValve = input.lines.some((l) => stopsFlow(l.kind, catalog));
+  const autoValve = input.lines.some((l) => stopsFlow(l, catalog));
   if (diverters === 1) {
     notes.push(
       autoValve
