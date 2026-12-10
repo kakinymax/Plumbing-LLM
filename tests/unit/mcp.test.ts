@@ -106,13 +106,22 @@ describe("MCP サーバー", () => {
   });
 
   it("solve は、自動で用意した型（市販品は未確認）に印を付ける", async () => {
-    const r = (
-      await call("solve", {
+    // 裏付けのデータが増えても変わらないよう、自動で用意した型の裏付けを外した一覧のサーバーで確かめる
+    const catalog = loadCatalog();
+    const bare = { ...catalog, parts: catalog.parts.map((p) => (p.origin === "generated" ? { ...p, evidence: [] } : p)) };
+    const [sa, sb] = InMemoryTransport.createLinkedPair();
+    await createServer(bare).connect(sa);
+    const bareClient = new Client({ name: "test-bare", version: "0.0.0" });
+    await bareClient.connect(sb);
+    const res = (await bareClient.callTool({
+      name: "solve",
+      arguments: {
         faucet,
         lines: [{ kind: "auto_valve", inlet: { standard: "Rc", gender: "female", nominalSize: "1/4" } }, { kind: "sprinkler_hose" }],
         simultaneous: false,
-      })
-    ).json();
+      },
+    })) as { content: { text: string }[] };
+    const r = JSON.parse(res.content[0]!.text);
     const flagged = r.proposals[0].parts.filter((p: { unconfirmed?: boolean }) => p.unconfirmed);
     expect(flagged.length).toBeGreaterThan(0);
     expect(flagged.every((p: { partRef: string }) => p.partRef.startsWith("g_"))).toBe(true);

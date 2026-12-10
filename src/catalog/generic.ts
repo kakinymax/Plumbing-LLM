@@ -7,10 +7,14 @@
 // - 変換継手：同じ呼び径で、平行ねじ（G）とテーパねじ（R/Rc）を行き来する
 // - 径違い継手：同じねじの仲間（G どうし、R/Rc どうし）で、呼び径だけを変える
 // - ニップル・ソケット：同じねじ・同じ呼び径で、両側おねじ、両側めねじ
-// - ホース口：ねじ → ワンタッチ（おす）、ねじ → ホース差し込み
-// - ワンタッチ変換：ワンタッチ（めす） → ねじ
-// - 水栓継手：W26 めねじ → ねじ・ワンタッチ・ホース差し込み
+// - ホース口：G → ワンタッチ（おす）、ねじ → ホース差し込み
+// - ワンタッチ変換：ワンタッチ（めす） → G
+// - 水栓継手：W26 めねじ → G・ワンタッチ・ホース差し込み
 // 規格と呼び径を一度に両方変える型や、分岐・弁は作らない（分岐・弁は一覧に載せたものだけ）。
+// ワンタッチと W26 の相手は平行ねじ（G）だけにする（2026-12-10 利用者の決定）。
+// カクダイ・オンダ製作所・SANEI・タカギのカタログを読み、どれも相手は G で、テーパねじ（R/Rc）と
+// 組む形は無かった。R につなぐときは、G の部品と変換継手（G → R）の2点で組む。
+// ホース差し込みは R と組む市販品がある（カクダイ 613-30）ので、そのまま。
 
 import type { Thread } from "../schema.js";
 import type { CatalogPart, ThreadsFile } from "./schema.js";
@@ -54,6 +58,7 @@ function threadStates(threads: ThreadsFile): Thread[] {
 export function genericParts(threads: ThreadsFile, listed: readonly CatalogPart[]): CatalogPart[] {
   const states = threadStates(threads);
   const screws = states.filter((t) => SCREW.has(t.standard));
+  const parallel = screws.filter((t) => t.standard === "G");
   const find = (standard: string, gender: Thread["gender"]) => states.filter((t) => t.standard === standard && t.gender === gender);
 
   // 一覧の部品と同じ形（入口と、ただ1つの出口が同じ）は作らない
@@ -96,14 +101,14 @@ export function genericParts(threads: ThreadsFile, listed: readonly CatalogPart[
         add("cp", i.gender === "male" ? `ニップル（${label(i)} ×2）` : `ソケット（${label(i)} ×2）`, "coupling", i, o);
       }
     }
-    for (const o of find("hose_quick", "male")) add("hq", `ホース口（${label(i)} → ${label(o)}）`, "adapter", i, o);
+    if (i.standard === "G") for (const o of find("hose_quick", "male")) add("hq", `ホース口（${label(i)} → ${label(o)}）`, "adapter", i, o);
     for (const o of find("hose_barb", "male")) add("hb", `ホース口（${label(i)} → ${label(o)}）`, "adapter", i, o, ["barb_band"]);
   }
   for (const i of find("hose_quick", "female")) {
-    for (const o of screws) add("qs", `ワンタッチ変換（${label(i)} → ${label(o)}）`, "adapter", i, o);
+    for (const o of parallel) add("qs", `ワンタッチ変換（${label(i)} → ${label(o)}）`, "adapter", i, o);
   }
   for (const i of find("W26", "female")) {
-    for (const o of [...screws, ...find("hose_quick", "male")]) add("fc", `水栓継手（${label(i)} → ${label(o)}）`, "faucet_connector", i, o);
+    for (const o of [...parallel, ...find("hose_quick", "male")]) add("fc", `水栓継手（${label(i)} → ${label(o)}）`, "faucet_connector", i, o);
     for (const o of find("hose_barb", "male")) add("fc", `水栓継手（${label(i)} → ${label(o)}）`, "faucet_connector", i, o, ["barb_band"]);
   }
   return parts;
