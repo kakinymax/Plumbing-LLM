@@ -580,3 +580,24 @@ evidence:
     quote: "649-850-04 G½・G⅜"
     checked: 2026-12-10
     note: 総合カタログ 2026-2027 の 592 ページ。Gemini が表にし、ページ画像で確認。おす・めすは図面と写真から判断
+  - part: g_hq_g12m_quickstdm
+    maker: カクダイ
+    product: ネジニップル 568-315
+    url: https://ebook.kakudai.jp/library/books/sougou_catalog/book/#target/page_no=793
+    quote: "568-315 G½"
+    checked: 2026-12-10
+    note: 総合カタログ 2026-2027 の 791 ページ。Gemini が表にし、ページ画像で確認。おす・めすは図面と写真から判断
+  - part: g_hq_g34m_quickstdm
+    maker: カクダイ
+    product: ネジニップル 568-316
+    url: https://ebook.kakudai.jp/library/books/sougou_catalog/book/#target/page_no=793
+    quote: "568-316 G¾"
+    checked: 2026-12-10
+    note: 総合カタログ 2026-2027 の 791 ページ。Gemini が表にし、ページ画像で確認。おす・めすは図面と写真から判断
+  - part: g_qs_quickstdf_g34f
+    maker: カクダイ
+    product: ネジつきホーセンド20 568-327
+    url: https://ebook.kakudai.jp/library/books/sougou_catalog/book/#target/page_no=792
+    quote: "568-327 G¾(内ネジ)"
+    checked: 2026-12-10
+    note: 総合カタログ 2026-2027 の 790 ページ。Gemini が表にし、ページ画像で確認。おす・めすは図面と写真から判断
